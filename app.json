@@ -1,0 +1,25 @@
+{
+  "expo": {
+    "name": "محفظتي",
+    "slug": "mahfazati-wallet",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.mahfazati.wallet"
+    },
+    "ios": {
+      "bundleIdentifier": "com.mahfazati.wallet",
+      "supportsTablet": true
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "412e3946-d1b1-40c0-b9ca-c5f8bcf9f8e9"
+      }
+    }
+  }
+}
