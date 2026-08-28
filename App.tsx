@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Image,
   Platform,
   SafeAreaView,
   StatusBar,
@@ -26,6 +28,8 @@ import {
   TransactionKind,
   UserProfile,
   WalletTransaction,
+  currencyMeta,
+  money,
 } from "./src/types";
 
 // Services
@@ -40,10 +44,11 @@ import { ActivityScreen } from "./src/screens/ActivityScreen";
 import { NotificationsScreen } from "./src/screens/NotificationsScreen";
 import { AccountScreen } from "./src/screens/AccountScreen";
 
-// Modals & Navigation Components
+import { SplashScreen } from "./src/components/common/SplashScreen";
 import { AlertModal } from "./src/components/common/AlertModal";
 import { BottomNavBar } from "./src/components/common/BottomNavBar";
 import { TopNotificationBanner } from "./src/components/common/TopNotificationBanner";
+import { LoadingOverlay } from "./src/components/common/LoadingOverlay";
 import { OperationsModal } from "./src/components/modals/OperationsModal";
 import { ReceiptModal } from "./src/components/modals/ReceiptModal";
 import { TransactionDetailsModal } from "./src/components/transactions/TransactionDetailsModal";
@@ -140,6 +145,7 @@ function WalletApp() {
   }, []);
 
   const checkAuth = async () => {
+    const startTime = Date.now();
     try {
       setAuthLoading(true);
       const isAuthed = await AuthService.isAuthenticated();
@@ -152,6 +158,11 @@ function WalletApp() {
       await AuthService.logout();
       setUser(null);
     } finally {
+      // Ensure splash animation displays gracefully
+      const elapsed = Date.now() - startTime;
+      if (elapsed < 1600) {
+        await new Promise((r) => setTimeout(r, 1600 - elapsed));
+      }
       setAuthLoading(false);
     }
   };
@@ -371,17 +382,17 @@ function WalletApp() {
         const res = await WalletService.exchange(form.source, form.target, amount);
 
         haptic("success");
+        const newTargetBalance = (balances[form.target] || 0) + res.received_amount;
         setReceipt({
-          title: "تم صرف وتحويل العملة بنجاح",
+          title: "تمت عملية المصارفة بنجاح",
           amount: res.received_amount,
           currency: res.received_currency,
-          fee: res.fee,
-          reference: res.transaction_id.slice(0, 13).toUpperCase(),
-          rate: `1 ${form.source} = ${res.exchange_rate} ${form.target}`,
-          senderName: user?.full_name,
-          senderPhone: user?.phone,
+          fee: res.fee || 0,
+          reference: res.transaction_id ? res.transaction_id.slice(0, 13).toUpperCase() : "EXC-OK",
+          rate: `1 ${currencyMeta[form.source].symbol} = ${res.exchange_rate} ${currencyMeta[form.target].symbol}`,
           dateTime: new Date().toLocaleString("ar-SA"),
-          status: "تم تحديث الأرصدة بنجاح",
+          status: "مكتملة ومودعة في رصيدك",
+          note: `تم خصم ${money(amount, form.source)}، وأُضيف لحسابك ${money(res.received_amount, form.target)}. رصيدك الحالي في (${currencyMeta[form.target].label}): ${money(newTargetBalance, form.target)}.`,
         });
       }
 
@@ -411,19 +422,9 @@ function WalletApp() {
     });
   }, [filter, search, transactions]);
 
-  // Loading Splash Screen
+  // Animated Splash Screen
   if (authLoading) {
-    return (
-      <SafeAreaView style={styles.centerContainer}>
-        <StatusBar barStyle="dark-content" />
-        <View style={styles.brandIconLarge}>
-          <MaterialCommunityIcons name="wallet" size={42} color={COLORS.primary} />
-        </View>
-        <Text style={styles.loadingTitle}>محفظتي الإلكترونية</Text>
-        <Text style={styles.loadingSubtitle}>جاري التحقق والاتصال بالمنظومة المصرفية...</Text>
-        <ActivityIndicator size="small" color={COLORS.primary} style={{ marginTop: 24 }} />
-      </SafeAreaView>
-    );
+    return <SplashScreen />;
   }
 
   // Auth Screens
@@ -469,9 +470,10 @@ function WalletApp() {
               haptic("light");
               setActiveCard(c);
             }}
-            onToggleVisibility={() => {
+            onToggleVisibility={(targetCurr) => {
+              const c = targetCurr || activeCard;
               haptic();
-              setVisibility((curr) => ({ ...curr, [activeCard]: !curr[activeCard] }));
+              setVisibility((curr) => ({ ...curr, [c]: !curr[c] }));
             }}
             onStartOperation={startOperation}
             onSelectTransaction={(tx) => setSelectedTransaction(tx)}
@@ -545,6 +547,23 @@ function WalletApp() {
       <AlertModal
         state={alertState}
         onClose={() => setAlertState((prev) => ({ ...prev, visible: false }))}
+      />
+
+      {/* 5. Animated Wafi Processing / Loading Overlay */}
+      <LoadingOverlay
+        visible={executing}
+        title={
+          operation === "transfer"
+            ? "جاري معالجة التحويل المالي بأمان..."
+            : operation === "remittance"
+            ? "جاري إصدار الحوالة النقدية..."
+            : operation === "exchange"
+            ? "جاري مصارفة وتبديل العملة..."
+            : operation === "withdraw"
+            ? "جاري التحقق وإرسال رمز الـ OTP..."
+            : "جاري المعالجة المصرفية..."
+        }
+        message="يرجى الانتظار، جاري تشفير وتأكيد العملية في منظومة وافي..."
       />
     </View>
   );

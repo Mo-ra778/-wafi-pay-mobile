@@ -19,6 +19,7 @@ export type Receipt = {
   fee?: number;
   dateTime?: string;
   status?: string;
+  note?: string;
 } | null;
 
 export type OperationFormState = {

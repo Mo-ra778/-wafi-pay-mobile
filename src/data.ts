@@ -51,7 +51,7 @@ export type CashRemittanceItem = {
 
 export const currencyMeta: Record<
   Currency,
-  { label: string; symbol: string; color: string; soft: string; code: Currency }
+  { label: string; symbol: string; color: string; soft: string; code: Currency; flag: string }
 > = {
   YER: {
     label: "الريال اليمني",
@@ -59,6 +59,7 @@ export const currencyMeta: Record<
     color: "#8D5A2B",
     soft: "#F7EDDF",
     code: "YER",
+    flag: "🇾🇪",
   },
   SAR: {
     label: "الريال السعودي",
@@ -66,6 +67,7 @@ export const currencyMeta: Record<
     color: "#087367",
     soft: "#E2F2EC",
     code: "SAR",
+    flag: "🇸🇦",
   },
   USD: {
     label: "الدولار الأمريكي",
@@ -73,6 +75,7 @@ export const currencyMeta: Record<
     color: "#315F88",
     soft: "#E8F0F8",
     code: "USD",
+    flag: "🇺🇸",
   },
   EUR: {
     label: "اليورو الأوروبي",
@@ -80,6 +83,7 @@ export const currencyMeta: Record<
     color: "#6048A3",
     soft: "#EEEAF9",
     code: "EUR",
+    flag: "🇪🇺",
   },
 };
 

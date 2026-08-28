@@ -102,40 +102,45 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
               )}
             </View>
 
-            {/* 2. Sender & Recipient Complete Details */}
-            <View style={styles.detailsGroup}>
-              <Text style={styles.sectionHeading}>بيانات أطراف الحوالة</Text>
+            {/* 2. Sender & Recipient Details (Only for Transfer / Remittance) */}
+            {receipt.recipient ? (
+              <View style={styles.detailsGroup}>
+                <Text style={styles.sectionHeading}>بيانات أطراف العملية</Text>
 
-              {receipt.senderName && (
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>المرسل:</Text>
-                  <Text style={styles.detailValBold}>{receipt.senderName}</Text>
-                </View>
-              )}
+                {receipt.senderName && (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>المرسل:</Text>
+                    <Text style={styles.detailValBold}>{receipt.senderName}</Text>
+                  </View>
+                )}
 
-              {receipt.senderPhone && (
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>هاتف المرسل:</Text>
-                  <Text style={styles.detailVal}>{receipt.senderPhone}</Text>
-                </View>
-              )}
+                {receipt.senderPhone && (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>هاتف المرسل:</Text>
+                    <Text style={styles.detailVal}>{receipt.senderPhone}</Text>
+                  </View>
+                )}
 
-              <View style={styles.divider} />
+                <View style={styles.divider} />
 
-              {receipt.recipient && (
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>المستلم الرباعي:</Text>
                   <Text style={styles.detailValBold}>{receipt.recipient}</Text>
                 </View>
-              )}
 
-              {receipt.recipientPhone && (
-                <View style={styles.detailRow}>
-                  <Text style={styles.detailLabel}>هاتف المستلم:</Text>
-                  <Text style={styles.detailVal}>{receipt.recipientPhone}</Text>
-                </View>
-              )}
-            </View>
+                {receipt.recipientPhone && (
+                  <View style={styles.detailRow}>
+                    <Text style={styles.detailLabel}>هاتف المستلم:</Text>
+                    <Text style={styles.detailVal}>{receipt.recipientPhone}</Text>
+                  </View>
+                )}
+              </View>
+            ) : receipt.note ? (
+              <View style={styles.detailsGroup}>
+                <Text style={styles.sectionHeading}>تفاصيل المصارفة وتحديث الرصيد</Text>
+                <Text style={styles.exchangeNoteText}>{receipt.note}</Text>
+              </View>
+            ) : null}
 
             {/* 3. Financial & Time Details */}
             <View style={styles.detailsGroup}>
@@ -146,10 +151,19 @@ export function ReceiptModal({ receipt, onClose }: ReceiptModalProps) {
                 <Text style={styles.detailVal}>{money(receipt.amount, receipt.currency)}</Text>
               </View>
 
-              {receipt.fee !== undefined && (
+              {receipt.fee !== undefined && receipt.recipient && (
                 <View style={styles.detailRow}>
                   <Text style={styles.detailLabel}>رسوم الحوالة:</Text>
                   <Text style={styles.detailVal}>{money(receipt.fee, receipt.currency)}</Text>
+                </View>
+              )}
+
+              {receipt.rate && (
+                <View style={styles.detailRow}>
+                  <Text style={styles.detailLabel}>رسوم المصارفة:</Text>
+                  <Text style={[styles.detailVal, { color: "#0D9488", fontWeight: "bold" }]}>
+                    مجاناً 0% (بدون رسوم)
+                  </Text>
                 </View>
               )}
 
@@ -394,5 +408,12 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 13,
     fontWeight: "bold",
+  },
+  exchangeNoteText: {
+    fontSize: 12,
+    color: "#0F766E",
+    fontWeight: "600",
+    lineHeight: 18,
+    textAlign: "right",
   },
 });

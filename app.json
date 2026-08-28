@@ -1,13 +1,24 @@
 {
   "expo": {
-    "name": "محفظتي",
+    "name": "وافي",
     "slug": "mahfazati-wallet",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
     "newArchEnabled": true,
     "android": {
-      "package": "com.mahfazati.wallet"
+      "package": "com.mahfazati.wallet",
+      "usesCleartextTraffic": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      }
     },
     "ios": {
       "bundleIdentifier": "com.mahfazati.wallet",

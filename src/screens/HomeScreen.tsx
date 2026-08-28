@@ -12,8 +12,7 @@ import { Currency, UserProfile, WalletTransaction } from "../data";
 import { Operation } from "../types";
 import { COLORS } from "../constants/theme";
 import { TopProfileBar } from "../components/common/TopProfileBar";
-import { CurrencySwitcher } from "../components/home/CurrencySwitcher";
-import { CurrencyCard } from "../components/home/CurrencyCard";
+import { CurrencyCardsCarousel } from "../components/home/CurrencyCardsCarousel";
 import { QuickActionsBar } from "../components/home/QuickActionsBar";
 import { TransactionRow } from "../components/transactions/TransactionRow";
 
@@ -29,7 +28,7 @@ interface HomeScreenProps {
   onProfilePress: () => void;
   onNotificationsPress: () => void;
   onSelectCurrency: (currency: Currency) => void;
-  onToggleVisibility: () => void;
+  onToggleVisibility: (currency?: Currency) => void;
   onStartOperation: (op: Operation) => void;
   onSelectTransaction: (tx: WalletTransaction) => void;
   onSeeAllTransactions: () => void;
@@ -79,19 +78,14 @@ export function HomeScreen({
         </View>
       )}
 
-      {/* Currency Switcher Tabs */}
-      <CurrencySwitcher
-        activeCurrency={activeCard}
-        onSelectCurrency={onSelectCurrency}
-      />
-
-      {/* Hero Bank Card */}
-      <CurrencyCard
-        currency={activeCard}
-        balance={balances[activeCard]}
-        isVisible={visibility[activeCard]}
+      {/* Horizontal Swipeable Currency Cards Carousel */}
+      <CurrencyCardsCarousel
         user={user}
-        onToggleVisibility={onToggleVisibility}
+        balances={balances}
+        visibility={visibility}
+        activeCard={activeCard}
+        onSelectCurrency={onSelectCurrency}
+        onToggleVisibility={(curr) => onToggleVisibility(curr)}
       />
 
       {/* Quick Action Grid */}

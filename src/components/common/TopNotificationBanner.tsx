@@ -27,7 +27,7 @@ export function TopNotificationBanner({
 }: TopNotificationBannerProps) {
   const translateY = useRef(new Animated.Value(-150)).current;
   const opacity = useRef(new Animated.Value(0)).current;
-  const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (notification) {
@@ -130,7 +130,7 @@ export function TopNotificationBanner({
 
         <View style={styles.textContainer}>
           <View style={styles.headerRow}>
-            <Text style={styles.appName}>محفظتي · إشعار وارد</Text>
+            <Text style={styles.appName}>وَافِـي · إشعار مصرفي وارد</Text>
             <Text style={styles.timeText}>الآن</Text>
           </View>
           <Text style={[styles.title, { color: themeColor }]} numberOfLines={1}>

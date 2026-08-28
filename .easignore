@@ -1,8 +1,8 @@
 node_modules/
 .expo/
+android/
+ios/
 .cxx/
-android/app/build/
-android/build/
-android/.gradle/
-android/app/.cxx/
 *.log
+
+

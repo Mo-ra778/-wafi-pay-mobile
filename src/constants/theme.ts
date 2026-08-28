@@ -23,13 +23,13 @@ export const COLORS = {
   gold: "#F59E0B",
 };
 
-// Gradient & Tone maps for the 4 Currencies
+// Harmonious Luxury Emerald & Midnight Teal Palette for the 4 Currencies
 export const CARD_THEMES: Record<
   Currency,
-  { bg: string; accent: string; pattern: string; name: string; flag: string }
+  { bg: string; accent: string; pattern: string; name: string; flag: string; symbol: string }
 > = {
-  YER: { bg: "#78350F", accent: "#FDE68A", pattern: "#92400E", name: "الريال اليمني", flag: "🇾🇪" },
-  SAR: { bg: "#064E3B", accent: "#A7F3D0", pattern: "#047857", name: "الريال السعودي", flag: "🇸🇦" },
-  USD: { bg: "#1E3A8A", accent: "#BFDBFE", pattern: "#1D4ED8", name: "الدولار الأمريكي", flag: "🇺🇸" },
-  EUR: { bg: "#4C1D95", accent: "#DDD6FE", pattern: "#6D28D9", name: "اليورو الأوروبي", flag: "🇪🇺" },
+  YER: { bg: "#064D45", accent: "#34D399", pattern: "#0B6E63", name: "الريال اليمني", flag: "🇾🇪", symbol: "ر.ي" },
+  SAR: { bg: "#043F38", accent: "#6EE7B7", pattern: "#085C52", name: "الريال السعودي", flag: "🇸🇦", symbol: "ر.س" },
+  USD: { bg: "#073B4C", accent: "#38BDF8", pattern: "#0E566E", name: "الدولار الأمريكي", flag: "🇺🇸", symbol: "$" },
+  EUR: { bg: "#05343F", accent: "#7DD3FC", pattern: "#0A4E5E", name: "اليورو الأوروبي", flag: "🇪🇺", symbol: "€" },
 };

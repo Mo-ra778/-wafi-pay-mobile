@@ -1,6 +1,9 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -53,6 +56,40 @@ export default function AuthScreen({ onSuccess }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  // Logo floating and breathing animation
+  const logoScale = useRef(new Animated.Value(0.7)).current;
+  const logoFloat = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // 1. Entrance spring
+    Animated.spring(logoScale, {
+      toValue: 1,
+      tension: 40,
+      friction: 5,
+      useNativeDriver: true,
+    }).start();
+
+    // 2. Continuous subtle floating effect
+    const floatLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(logoFloat, {
+          toValue: -6,
+          duration: 1600,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(logoFloat, {
+          toValue: 0,
+          duration: 1600,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ])
+    );
+    floatLoop.start();
+    return () => floatLoop.stop();
+  }, [logoScale, logoFloat]);
 
   // Custom Alert Modal State
   const [alertState, setAlertState] = useState<AlertModalState>({
@@ -209,17 +246,21 @@ export default function AuthScreen({ onSuccess }: Props) {
           <View style={styles.decorCircle1} />
           <View style={styles.decorCircle2} />
 
-          <View style={styles.logoBadge}>
-            <MaterialCommunityIcons
-              name="wallet-bifold"
-              size={32}
-              color="#FFFFFF"
+          <Animated.View
+            style={{
+              transform: [{ scale: logoScale }, { translateY: logoFloat }],
+            }}
+          >
+            <Image
+              source={require("../../assets/logo.png")}
+              style={{ width: 84, height: 84, borderRadius: 22, marginBottom: 12 }}
+              resizeMode="contain"
             />
-          </View>
+          </Animated.View>
 
-          <Text style={styles.brandTitle}>محفظتي الرقمية</Text>
+          <Text style={styles.brandTitle}>وَافِـي | Wafi</Text>
           <Text style={styles.brandTagline}>
-            بوابتك المالية المتكاملة للمدفوعات والحوالات الفورية
+            محفظتك الرقمية الذكية والأكثر أماناً للمدفوعات والحوالات الفورية
           </Text>
 
           {/* Quick Value Props Banner */}

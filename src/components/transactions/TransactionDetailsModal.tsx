@@ -19,7 +19,7 @@ export function TransactionDetailsModal({
   const isIncome = transaction.kind === "income";
 
   const handleShareTransaction = async () => {
-    const text = `🧾 *تفاصيل الحركة المالية - محفظتي*\n-----------------------\nالبيان: ${transaction.title}\nالمبلغ: ${isIncome ? "+" : "-"}${money(transaction.amount, transaction.currency)}\nرقم المرجع: ${transaction.reference}\nالتاريخ: ${transaction.subtitle}\nالحالة: مكتملة وموثقة`;
+    const text = `🧾 *تفاصيل الحركة المالية - وافي (Wafi Pay)*\n-----------------------\nالبيان: ${transaction.title}\nالمبلغ: ${isIncome ? "+" : "-"}${money(transaction.amount, transaction.currency)}\nرقم المرجع: ${transaction.reference}\nالتاريخ: ${transaction.subtitle}\nالحالة: مكتملة وموثقة`;
     try {
       await Share.share({ message: text });
     } catch (e) {
