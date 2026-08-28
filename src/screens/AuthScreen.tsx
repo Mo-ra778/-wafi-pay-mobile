@@ -17,6 +17,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthService } from "../services/authService";
+import { BiometricService } from "../services/biometricService";
 import { AlertModal } from "../components/common/AlertModal";
 import { LoadingOverlay } from "../components/common/LoadingOverlay";
 import { AlertModalState, UserProfile } from "../types";
@@ -59,6 +60,8 @@ export default function AuthScreen({ onSuccess }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [serverModalVisible, setServerModalVisible] = useState(false);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricLabel, setBiometricLabel] = useState("المصادقة الحيوية");
 
   // Logo floating and breathing animation
   const logoScale = useRef(new Animated.Value(0.7)).current;
@@ -94,6 +97,27 @@ export default function AuthScreen({ onSuccess }: Props) {
     return () => floatLoop.stop();
   }, [logoScale, logoFloat]);
 
+  useEffect(() => {
+    checkBiometrics();
+  }, []);
+
+  const checkBiometrics = async () => {
+    try {
+      const isEnabled = await BiometricService.isBiometricLoginEnabled();
+      if (isEnabled) {
+        setBiometricEnabled(true);
+        const label = await BiometricService.getBiometricLabel();
+        setBiometricLabel(label);
+        const savedPhone = await BiometricService.getSavedBiometricPhone();
+        if (savedPhone) {
+          setPhone(savedPhone);
+        }
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
   // Custom Alert Modal State
   const [alertState, setAlertState] = useState<AlertModalState>({
     visible: false,
@@ -126,6 +150,48 @@ export default function AuthScreen({ onSuccess }: Props) {
       else if (type === "error")
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }
+  };
+
+  const handleBiometricLogin = async () => {
+    try {
+      const auth = await BiometricService.authenticate("تسجيل الدخول إلى محفظة وافي");
+      if (!auth.success) {
+        if (auth.error && auth.error !== "تم إلغاء المصادقة") {
+          showAlert("error", "فشلت المصادقة", auth.error);
+        }
+        return;
+      }
+
+      setLoading(true);
+      const isAuth = await AuthService.isAuthenticated();
+      if (isAuth) {
+        try {
+          const profile = await AuthService.getProfile();
+          haptic("success");
+          onSuccess(profile);
+          return;
+        } catch {
+          // Token expired or server unreachable
+        }
+      }
+
+      // Check cached user
+      const cached = await AuthService.getCachedUser();
+      if (cached) {
+        haptic("success");
+        onSuccess(cached);
+      } else {
+        showAlert(
+          "info",
+          "تأكيد كلمة المرور مطلوب",
+          "يرجى تسجيل الدخول بكلمة المرور مرة واحدة لحفظ الجلسة في محفظتك."
+        );
+      }
+    } catch (err: any) {
+      showAlert("error", "خطأ في تسجيل الدخول", err.message || "حدث خطأ غير متوقع.");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -533,6 +599,24 @@ export default function AuthScreen({ onSuccess }: Props) {
               )}
             </Pressable>
 
+            {/* BIOMETRIC QUICK LOGIN BUTTON */}
+            {mode === "login" && biometricEnabled && (
+              <Pressable
+                onPress={handleBiometricLogin}
+                disabled={loading}
+                style={styles.biometricButton}
+              >
+                <MaterialCommunityIcons
+                  name={biometricLabel.includes("Face") ? "face-recognition" : "fingerprint"}
+                  size={24}
+                  color={THEME.primary}
+                />
+                <Text style={styles.biometricBtnText}>
+                  تسجيل الدخول السريع عبر {biometricLabel}
+                </Text>
+              </Pressable>
+            )}
+
             {/* QUICK DEMO LOGIN BUTTON (Login Only) */}
             {mode === "login" && (
               <Pressable onPress={fillDemoAccount} style={styles.demoCard}>
@@ -872,6 +956,26 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "bold",
     letterSpacing: 0.3,
+  },
+
+  // BIOMETRIC QUICK LOGIN BUTTON
+  biometricButton: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F0FDF4",
+    borderWidth: 1.5,
+    borderColor: "#BBF7D0",
+    borderRadius: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 16,
+    gap: 10,
+    marginTop: 8,
+  },
+  biometricBtnText: {
+    color: THEME.primary,
+    fontSize: 14,
+    fontWeight: "bold",
   },
 
   // DEMO QUICK FILL CARD

@@ -40,6 +40,20 @@
             "usesCleartextTraffic": true
           }
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "السماح لتطبيق وافي باستخدام Face ID للمصادقة السريعة والآمنة على حسابك."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#087367",
+          "sounds": ["./assets/sounds/notification.wav"]
+        }
       ]
     ]
   }

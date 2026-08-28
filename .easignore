@@ -1,4 +1,12 @@
+# Dependencies & Cache
 node_modules/
 .expo/
 .cxx/
 *.log
+
+# Native directories (Let EAS Build generate clean native projects in cloud)
+android/
+ios/
+
+# Gradle local cache
+.gradle/

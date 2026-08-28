@@ -38,6 +38,7 @@ import {
 import { AuthService } from "./src/services/authService";
 import { InAppNotification, WalletService } from "./src/services/walletService";
 import { SoundService } from "./src/services/soundService";
+import { NotificationService } from "./src/services/notificationService";
 
 // Screens
 import AuthScreen from "./src/screens/AuthScreen";
@@ -148,9 +149,24 @@ function WalletApp() {
     }
   };
 
-  // Initial Check Authentication
+  // Initial Check Authentication & Notification Setup
   useEffect(() => {
     checkAuth();
+    NotificationService.init();
+
+    const responseListener = NotificationService.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response?.notification?.request?.content?.data;
+        if (data?.type === "otp") {
+          // If OTP, stay on or open OTP context if needed
+        }
+        setTab("notifications");
+      }
+    );
+
+    return () => {
+      responseListener?.remove();
+    };
   }, []);
 
   const checkAuth = async () => {
@@ -195,7 +211,7 @@ function WalletApp() {
       setTxPage(1);
       setHasMoreTx(txList.length >= 10);
 
-      // Check for incoming new unread notifications to trigger audio chime + top banner
+      // Check for incoming new unread notifications to trigger audio chime + top banner + system push notification
       if (notifList && notifList.length > 0) {
         if (prevNotifIdsRef.current.size > 0) {
           const incomingNew = notifList.find(
@@ -204,6 +220,14 @@ function WalletApp() {
           if (incomingNew) {
             SoundService.playNotificationSound();
             setBannerNotif(incomingNew);
+
+            // Schedule immediate native system notification
+            NotificationService.scheduleLocalNotification({
+              title: incomingNew.title,
+              body: incomingNew.message,
+              data: { id: incomingNew.id, type: incomingNew.type },
+            });
+
             // If it's an OTP withdrawal notification, automatically show the interactive OTP modal
             if (incomingNew.type === "otp" || incomingNew.title.includes("OTP")) {
               setActiveOtpNotif(incomingNew);
