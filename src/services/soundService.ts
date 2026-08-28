@@ -1,53 +1,122 @@
 import { Platform } from "react-native";
 import * as Haptics from "expo-haptics";
+import { Audio } from "expo-av";
 
 /**
- * Audio Chime Tone Generator & Haptic Feedback for Incoming Notifications
+ * Universal High-Fidelity Audio & Sound Service
+ * Uses bundled PCM WAV audio assets on Mobile & Synthesizer on Web.
  */
 export class SoundService {
-  /**
-   * Play a clean, premium FinTech notification chime sound
-   */
-  static playNotificationSound() {
-    try {
-      // Haptic Vibration feedback on Mobile Devices
-      if (Platform.OS !== "web") {
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      }
+  private static isAudioInitialized = false;
 
-      // Web Audio API Synthesizer (Zero asset download required, crystal clear audio chime)
-      if (typeof window !== "undefined" && (window.AudioContext || (window as any).webkitAudioContext)) {
+  private static async initAudio() {
+    if (this.isAudioInitialized || Platform.OS === "web") return;
+    try {
+      await Audio.setAudioModeAsync({
+        playsInSilentModeIOS: true,
+        staysActiveInBackground: false,
+        shouldDuckAndroid: true,
+      });
+      this.isAudioInitialized = true;
+    } catch {
+      // Fallback
+    }
+  }
+
+  /**
+   * Helper for Web Audio API synthesis
+   */
+  private static playWebSynthesizedTones(
+    frequencies: { freq: number; start: number; duration: number; gain?: number }[]
+  ) {
+    if (typeof window !== "undefined" && (window.AudioContext || (window as any).webkitAudioContext)) {
+      try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
         const ctx = new AudioCtx();
-
         const now = ctx.currentTime;
 
-        // Tone 1 (D5 - 587.33 Hz)
-        const osc1 = ctx.createOscillator();
-        const gain1 = ctx.createGain();
-        osc1.type = "sine";
-        osc1.frequency.setValueAtTime(587.33, now);
-        gain1.gain.setValueAtTime(0.2, now);
-        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-        osc1.connect(gain1);
-        gain1.connect(ctx.destination);
-        osc1.start(now);
-        osc1.stop(now + 0.35);
+        frequencies.forEach((note) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(note.freq, now + note.start);
 
-        // Tone 2 (A5 - 880 Hz) - Higher harmonic chime
-        const osc2 = ctx.createOscillator();
-        const gain2 = ctx.createGain();
-        osc2.type = "sine";
-        osc2.frequency.setValueAtTime(880, now + 0.12);
-        gain2.gain.setValueAtTime(0.25, now + 0.12);
-        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
-        osc2.connect(gain2);
-        gain2.connect(ctx.destination);
-        osc2.start(now + 0.12);
-        osc2.stop(now + 0.55);
+          const peakGain = note.gain || 0.3;
+          gain.gain.setValueAtTime(0.001, now + note.start);
+          gain.gain.exponentialRampToValueAtTime(peakGain, now + note.start + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + note.start + note.duration);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + note.start);
+          osc.stop(now + note.start + note.duration);
+        });
+      } catch (err) {
+        console.warn("[SoundService] Web tone error:", err);
+      }
+    }
+  }
+
+  /**
+   * 1. Notification Chime: Bright, crisp bell chime for incoming notifications & OTPs
+   * File: assets/sounds/notification.wav
+   */
+  static async playNotificationSound() {
+    try {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        await this.initAudio();
+        const { sound } = await Audio.Sound.createAsync(
+          require("../../assets/sounds/notification.wav")
+        );
+        await sound.playAsync();
+      } else {
+        this.playWebSynthesizedTones([
+          { freq: 587.33, start: 0, duration: 0.35, gain: 0.35 },
+          { freq: 880.0, start: 0.12, duration: 0.55, gain: 0.4 },
+        ]);
       }
     } catch (err) {
-      console.warn("Could not play notification sound:", err);
+      console.warn("[SoundService] Notification sound playback:", err);
+    }
+  }
+
+  /**
+   * 2. Transaction Success Chime: Luxury FinTech Cash / Payment Confirmation Chord
+   * File: assets/sounds/success.wav
+   */
+  static async playTransactionSuccessSound() {
+    try {
+      if (Platform.OS !== "web") {
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        await this.initAudio();
+        const { sound } = await Audio.Sound.createAsync(
+          require("../../assets/sounds/success.wav")
+        );
+        await sound.playAsync();
+      } else {
+        this.playWebSynthesizedTones([
+          { freq: 523.25, start: 0, duration: 0.25, gain: 0.28 },
+          { freq: 659.25, start: 0.08, duration: 0.28, gain: 0.32 },
+          { freq: 783.99, start: 0.16, duration: 0.35, gain: 0.36 },
+          { freq: 1046.5, start: 0.24, duration: 0.65, gain: 0.42 },
+        ]);
+      }
+    } catch (err) {
+      console.warn("[SoundService] Success sound playback:", err);
+    }
+  }
+
+  static playSuccess() {
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+  }
+
+  static playError() {
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     }
   }
 }

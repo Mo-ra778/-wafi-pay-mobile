@@ -1,5 +1,7 @@
 import React from "react";
 import {
+  ActivityIndicator,
+  Pressable,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -22,6 +24,9 @@ interface ActivityScreenProps {
   refreshing: boolean;
   onRefresh: () => void;
   onSelectTransaction: (tx: WalletTransaction) => void;
+  onLoadMore?: () => void;
+  loadingMore?: boolean;
+  hasMore?: boolean;
 }
 
 export function ActivityScreen({
@@ -33,6 +38,9 @@ export function ActivityScreen({
   refreshing,
   onRefresh,
   onSelectTransaction,
+  onLoadMore,
+  loadingMore = false,
+  hasMore = false,
 }: ActivityScreenProps) {
   return (
     <ScrollView
@@ -48,10 +56,16 @@ export function ActivityScreen({
         <MaterialCommunityIcons name="magnify" size={20} color={COLORS.muted} />
         <TextInput
           placeholder="بحث بالبيان أو رقم السند..."
+          placeholderTextColor="#94A3B8"
           value={search}
           onChangeText={onSearchChange}
           style={styles.searchInput}
         />
+        {search.length > 0 && (
+          <Pressable onPress={() => onSearchChange("")} hitSlop={8}>
+            <MaterialCommunityIcons name="close-circle" size={18} color={COLORS.muted} />
+          </Pressable>
+        )}
       </View>
 
       {/* Filter Tabs */}
@@ -73,9 +87,28 @@ export function ActivityScreen({
         />
       </View>
 
+      {/* Transaction List */}
       {transactions.map((tx) => (
         <TransactionRow key={tx.id} item={tx} onPress={() => onSelectTransaction(tx)} />
       ))}
+
+      {/* Load More Button or Indicator */}
+      {hasMore && onLoadMore && (
+        <Pressable
+          onPress={onLoadMore}
+          disabled={loadingMore}
+          style={[styles.loadMoreBtn, loadingMore && { opacity: 0.7 }]}
+        >
+          {loadingMore ? (
+            <ActivityIndicator size="small" color={COLORS.primary} />
+          ) : (
+            <>
+              <MaterialCommunityIcons name="chevron-down" size={18} color={COLORS.primary} />
+              <Text style={styles.loadMoreText}>تحميل المزيد من الحركات</Text>
+            </>
+          )}
+        </Pressable>
+      )}
 
       {transactions.length === 0 && (
         <View style={styles.emptyCard}>
@@ -115,7 +148,7 @@ const styles = StyleSheet.create({
   },
   searchInput: {
     flex: 1,
-    paddingVertical: 8,
+    paddingVertical: 10,
     fontSize: 13,
     textAlign: "right",
     color: COLORS.ink,
@@ -124,6 +157,21 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 8,
     marginBottom: 16,
+  },
+  loadMoreBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    backgroundColor: COLORS.primaryLight,
+    paddingVertical: 12,
+    borderRadius: 12,
+    marginTop: 8,
+  },
+  loadMoreText: {
+    fontSize: 12,
+    fontWeight: "bold",
+    color: COLORS.primaryDark,
   },
   emptyCard: {
     padding: 40,

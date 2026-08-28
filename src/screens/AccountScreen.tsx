@@ -1,16 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { UserProfile } from "../data";
 import { COLORS } from "../constants/theme";
+import { api } from "../services/api";
+import { ServerSettingsModal } from "../components/modals/ServerSettingsModal";
 
 interface AccountScreenProps {
   user: UserProfile;
   onLogout: () => void;
+  onRefreshData?: () => void;
 }
 
-export function AccountScreen({ user, onLogout }: AccountScreenProps) {
+export function AccountScreen({ user, onLogout, onRefreshData }: AccountScreenProps) {
+  const [serverModalVisible, setServerModalVisible] = useState(false);
   const isActive = user.status === "active";
+  const currentBaseUrl = api.getBaseUrl();
 
   return (
     <ScrollView
@@ -52,17 +57,23 @@ export function AccountScreen({ user, onLogout }: AccountScreenProps) {
           <MaterialCommunityIcons name="shield-check-outline" size={22} color={COLORS.primary} />
           <View style={{ flex: 1, marginHorizontal: 12 }}>
             <Text style={styles.settingsItemTitle}>أمان الحساب والمصادقة</Text>
-            <Text style={styles.settingsItemDesc}>جلسة مشفرة عبر JWT Bearer Token</Text>
+            <Text style={styles.settingsItemDesc}>جلسة مشفرة ومحفوظة عبر JWT Bearer</Text>
           </View>
         </View>
 
-        <View style={styles.settingsItem}>
+        <Pressable
+          onPress={() => setServerModalVisible(true)}
+          style={({ pressed }) => [styles.settingsItem, pressed && { backgroundColor: "#F8FAFC" }]}
+        >
           <MaterialCommunityIcons name="server-network" size={22} color={COLORS.blue} />
           <View style={{ flex: 1, marginHorizontal: 12 }}>
-            <Text style={styles.settingsItemTitle}>حالة الاتصال بالخادم</Text>
-            <Text style={styles.settingsItemDesc}>متصل بنجاح مع Laravel API</Text>
+            <Text style={styles.settingsItemTitle}>عنوان خادم الـ API (Laravel)</Text>
+            <Text style={styles.settingsItemDesc} numberOfLines={1}>{currentBaseUrl}</Text>
           </View>
-        </View>
+          <View style={styles.editPill}>
+            <Text style={styles.editPillText}>تعديل / فحص</Text>
+          </View>
+        </Pressable>
       </View>
 
       {/* Logout Button */}
@@ -70,6 +81,15 @@ export function AccountScreen({ user, onLogout }: AccountScreenProps) {
         <MaterialCommunityIcons name="logout" size={20} color={COLORS.rose} />
         <Text style={styles.logoutBtnText}>تسجيل الخروج من التطبيق</Text>
       </Pressable>
+
+      {/* Server Settings Modal */}
+      <ServerSettingsModal
+        visible={serverModalVisible}
+        onClose={() => setServerModalVisible(false)}
+        onSaved={() => {
+          if (onRefreshData) onRefreshData();
+        }}
+      />
     </ScrollView>
   );
 }
@@ -162,6 +182,19 @@ const styles = StyleSheet.create({
     color: COLORS.muted,
     textAlign: "right",
     marginTop: 1,
+  },
+  editPill: {
+    backgroundColor: "#EFF6FF",
+    borderWidth: 1,
+    borderColor: "#BFDBFE",
+    paddingVertical: 4,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+  },
+  editPillText: {
+    fontSize: 10,
+    fontWeight: "bold",
+    color: COLORS.blue,
   },
   logoutBtn: {
     flexDirection: "row",

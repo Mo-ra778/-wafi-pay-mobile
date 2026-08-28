@@ -17,8 +17,10 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AuthService } from "../services/authService";
-import { UserProfile } from "../data";
-import AlertModal, { AlertModalState } from "../components/AlertModal";
+import { AlertModal } from "../components/common/AlertModal";
+import { LoadingOverlay } from "../components/common/LoadingOverlay";
+import { AlertModalState, UserProfile } from "../types";
+import { ServerSettingsModal } from "../components/modals/ServerSettingsModal";
 
 // Color Palette for Modern FinTech / Neo-Bank
 const THEME = {
@@ -56,6 +58,7 @@ export default function AuthScreen({ onSuccess }: Props) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [serverModalVisible, setServerModalVisible] = useState(false);
 
   // Logo floating and breathing animation
   const logoScale = useRef(new Animated.Value(0.7)).current;
@@ -243,6 +246,15 @@ export default function AuthScreen({ onSuccess }: Props) {
       >
         {/* HERO HEADER SECTION */}
         <View style={[styles.heroSection, { paddingTop: Math.max(insets.top + 16, Platform.OS === "android" ? 36 : 24) }]}>
+          <Pressable
+            onPress={() => setServerModalVisible(true)}
+            style={styles.serverConfigBtn}
+            hitSlop={12}
+          >
+            <MaterialCommunityIcons name="server-network" size={18} color="#A7F3D0" />
+            <Text style={styles.serverConfigBtnText}>إعدادات السيرفر</Text>
+          </Pressable>
+
           <View style={styles.decorCircle1} />
           <View style={styles.decorCircle2} />
 
@@ -588,6 +600,19 @@ export default function AuthScreen({ onSuccess }: Props) {
         state={alertState}
         onClose={() => setAlertState((prev) => ({ ...prev, visible: false }))}
       />
+
+      {/* Server API Settings Modal */}
+      <ServerSettingsModal
+        visible={serverModalVisible}
+        onClose={() => setServerModalVisible(false)}
+      />
+
+      {/* Floating Animated Logo Loading Overlay */}
+      <LoadingOverlay
+        visible={loading}
+        title={mode === "login" ? "جاري تسجيل الدخول بأمان..." : "جاري تسجيل طلب الحساب..."}
+        message="يرجى الانتظار، جاري تشفير وتوثيق البيانات في منظومة وافي..."
+      />
     </KeyboardAvoidingView>
   );
 }
@@ -611,6 +636,26 @@ const styles = StyleSheet.create({
     position: "relative",
     overflow: "hidden",
     backgroundColor: THEME.heroBg,
+  },
+  serverConfigBtn: {
+    position: "absolute",
+    top: Platform.OS === "android" ? 14 : 10,
+    left: 16,
+    zIndex: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.2)",
+  },
+  serverConfigBtnText: {
+    color: "#A7F3D0",
+    fontSize: 11,
+    fontWeight: "bold",
   },
   decorCircle1: {
     position: "absolute",

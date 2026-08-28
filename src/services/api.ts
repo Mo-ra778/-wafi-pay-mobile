@@ -1,8 +1,8 @@
 import { Platform } from "react-native";
 import { storage } from "./storage";
 
-// Your Local Network IP for Phone & Expo Go connectivity
-export const SERVER_LAN_IP = "192.168.0.40";
+// Default Local Network IP fallback for Phone & Expo Go connectivity
+export const DEFAULT_LAN_IP = "192.168.0.40";
 
 // Determine default Base URL depending on execution platform
 export const getApiBaseUrl = (): string => {
@@ -10,7 +10,7 @@ export const getApiBaseUrl = (): string => {
     return "http://127.0.0.1:8000/api";
   }
   // On Mobile Device (Android / iOS via Expo Go):
-  return `http://${SERVER_LAN_IP}:8000/api`;
+  return `http://${DEFAULT_LAN_IP}:8000/api`;
 };
 
 export type ApiResponse<T = any> = {
@@ -20,18 +20,84 @@ export type ApiResponse<T = any> = {
 };
 
 class ApiClient {
-  private baseUrl: string;
+  private baseUrl: string = getApiBaseUrl();
+  private isLoaded: boolean = false;
 
   constructor() {
-    this.baseUrl = getApiBaseUrl();
+    this.loadSavedUrl();
   }
 
-  setBaseUrl(url: string) {
-    this.baseUrl = url;
+  async loadSavedUrl(): Promise<string> {
+    try {
+      const saved = await storage.getItem("api_custom_base_url");
+      if (saved && saved.trim()) {
+        this.baseUrl = saved.trim().replace(/\/+$/, "");
+      }
+      this.isLoaded = true;
+      return this.baseUrl;
+    } catch {
+      this.isLoaded = true;
+      return this.baseUrl;
+    }
+  }
+
+  async setBaseUrl(url: string): Promise<string> {
+    let cleanUrl = url.trim().replace(/\/+$/, "");
+    if (!cleanUrl.startsWith("http://") && !cleanUrl.startsWith("https://")) {
+      cleanUrl = `http://${cleanUrl}`;
+    }
+    if (!cleanUrl.endsWith("/api")) {
+      cleanUrl = `${cleanUrl}/api`;
+    }
+    this.baseUrl = cleanUrl;
+    await storage.setItem("api_custom_base_url", cleanUrl);
+    return cleanUrl;
+  }
+
+  async resetDefaultBaseUrl(): Promise<string> {
+    const defaultUrl = getApiBaseUrl();
+    this.baseUrl = defaultUrl;
+    await storage.removeItem("api_custom_base_url");
+    return defaultUrl;
   }
 
   getBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  async testConnection(targetUrl?: string): Promise<{ ok: boolean; status?: number; message: string }> {
+    let base = (targetUrl || this.baseUrl).trim().replace(/\/+$/, "");
+    if (!base.startsWith("http://") && !base.startsWith("https://")) {
+      base = `http://${base}`;
+    }
+    if (!base.endsWith("/api")) {
+      base = `${base}/api`;
+    }
+
+    const testUrl = `${base}/auth/profile`;
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+      const response = await fetch(testUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      // Any HTTP response (including 401 Unauthorized or 200 OK) indicates the server is active!
+      if (response.status === 401 || response.status === 200 || response.ok) {
+        return { ok: true, status: response.status, message: "تم الاتصال بالخادم بنجاح!" };
+      }
+      return { ok: true, status: response.status, message: `استجاب السيرفر بكود (${response.status})` };
+    } catch (err: any) {
+      if (err.name === "AbortError") {
+        return { ok: false, message: "انتهت مهلة الاتصال (Timeout) بعد 6 ثوانٍ." };
+      }
+      return { ok: false, message: err.message || "تعذر الوصول للسيرفر، تأكد من الـ IP والمنفذ." };
+    }
   }
 
   private async getHeaders(customHeaders: Record<string, string> = {}): Promise<Record<string, string>> {
@@ -74,6 +140,7 @@ class ApiClient {
   }
 
   async get<T = any>(endpoint: string): Promise<ApiResponse<T>> {
+    if (!this.isLoaded) await this.loadSavedUrl();
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
     const headers = await this.getHeaders();
 
@@ -89,11 +156,12 @@ class ApiClient {
       }
       return json;
     } catch (error: any) {
-      throw new Error(error.message || `تعذر الاتصال بالخادم (${this.baseUrl})، يرجى التأكد من اتصال هاتفك بنفس شبكة الـ Wi-Fi.`);
+      throw new Error(error.message || `تعذر الاتصال بالخادم (${this.baseUrl}).`);
     }
   }
 
   async post<T = any>(endpoint: string, body: Record<string, any> = {}): Promise<ApiResponse<T>> {
+    if (!this.isLoaded) await this.loadSavedUrl();
     const url = `${this.baseUrl}${endpoint.startsWith("/") ? endpoint : `/${endpoint}`}`;
     const headers = await this.getHeaders();
 
@@ -110,7 +178,7 @@ class ApiClient {
       }
       return json;
     } catch (error: any) {
-      throw new Error(error.message || `فشلت العملية، يرجى التحقق من اتصال هاتفك بالشبكة والمحاولة مجدداً.`);
+      throw new Error(error.message || `فشلت العملية، يرجى التحقق من الاتصال بالشبكة والمحاولة مجدداً.`);
     }
   }
 }

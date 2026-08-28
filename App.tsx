@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Animated,
+  AppState,
+  AppStateStatus,
   Image,
   Platform,
   SafeAreaView,
@@ -52,6 +54,7 @@ import { LoadingOverlay } from "./src/components/common/LoadingOverlay";
 import { OperationsModal } from "./src/components/modals/OperationsModal";
 import { ReceiptModal } from "./src/components/modals/ReceiptModal";
 import { TransactionDetailsModal } from "./src/components/transactions/TransactionDetailsModal";
+import { OtpWithdrawalModal } from "./src/components/modals/OtpWithdrawalModal";
 
 const initialForm: OperationFormState = {
   currency: "YER",
@@ -115,9 +118,15 @@ function WalletApp() {
   });
   const [activeCard, setActiveCard] = useState<Currency>("YER");
   const [transactions, setTransactions] = useState<WalletTransaction[]>([]);
+  const [txPage, setTxPage] = useState(1);
+  const [hasMoreTx, setHasMoreTx] = useState(true);
+  const [loadingMoreTx, setLoadingMoreTx] = useState(false);
+
   const [notifications, setNotifications] = useState<InAppNotification[]>([]);
   const [bannerNotif, setBannerNotif] = useState<InAppNotification | null>(null);
+  const [activeOtpNotif, setActiveOtpNotif] = useState<InAppNotification | null>(null);
   const prevNotifIdsRef = React.useRef<Set<string>>(new Set());
+
   const [operation, setOperation] = useState<Operation>(null);
   const [form, setForm] = useState<OperationFormState>(initialForm);
   const [executing, setExecuting] = useState(false);
@@ -158,7 +167,6 @@ function WalletApp() {
       await AuthService.logout();
       setUser(null);
     } finally {
-      // Ensure splash animation displays gracefully
       const elapsed = Date.now() - startTime;
       if (elapsed < 1600) {
         await new Promise((r) => setTimeout(r, 1600 - elapsed));
@@ -184,6 +192,8 @@ function WalletApp() {
         }
       }
       setTransactions(txList);
+      setTxPage(1);
+      setHasMoreTx(txList.length >= 10);
 
       // Check for incoming new unread notifications to trigger audio chime + top banner
       if (notifList && notifList.length > 0) {
@@ -194,6 +204,10 @@ function WalletApp() {
           if (incomingNew) {
             SoundService.playNotificationSound();
             setBannerNotif(incomingNew);
+            // If it's an OTP withdrawal notification, automatically show the interactive OTP modal
+            if (incomingNew.type === "otp" || incomingNew.title.includes("OTP")) {
+              setActiveOtpNotif(incomingNew);
+            }
           }
         }
         prevNotifIdsRef.current = new Set(notifList.map((n) => n.id));
@@ -206,13 +220,61 @@ function WalletApp() {
     }
   };
 
-  // Auto-Polling: Refresh balance and notifications every 4 seconds in background
+  // Load More Transactions (Pagination)
+  const handleLoadMoreTransactions = async () => {
+    if (loadingMoreTx || !hasMoreTx) return;
+    try {
+      setLoadingMoreTx(true);
+      const nextPage = txPage + 1;
+      const more = await WalletService.getTransactions(nextPage);
+      if (more && more.length > 0) {
+        setTransactions((prev) => [...prev, ...more]);
+        setTxPage(nextPage);
+        if (more.length < 10) {
+          setHasMoreTx(false);
+        }
+      } else {
+        setHasMoreTx(false);
+      }
+    } catch {
+      setHasMoreTx(false);
+    } finally {
+      setLoadingMoreTx(false);
+    }
+  };
+
+  // Smart Auto-Polling with AppState listener (Paused when app is backgrounded)
   useEffect(() => {
     if (!user) return;
-    const timer = setInterval(() => {
-      loadWalletData(true);
-    }, 4000);
-    return () => clearInterval(timer);
+    let timer: any = null;
+
+    const startPolling = () => {
+      if (timer) clearInterval(timer);
+      timer = setInterval(() => {
+        loadWalletData(true);
+      }, 7000);
+    };
+
+    const stopPolling = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+
+    startPolling();
+
+    const subscription = AppState.addEventListener("change", (nextAppState: AppStateStatus) => {
+      if (nextAppState === "active") {
+        loadWalletData(true);
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    });
+
+    return () => {
+      stopPolling();
+      subscription.remove();
+    };
   }, [user]);
 
   const onRefresh = async () => {
@@ -321,6 +383,7 @@ function WalletApp() {
         });
 
         haptic("success");
+        SoundService.playTransactionSuccessSound();
         setReceipt({
           title: "تم التحويل بنجاح",
           amount,
@@ -354,6 +417,7 @@ function WalletApp() {
         });
 
         haptic("success");
+        SoundService.playTransactionSuccessSound();
         setReceipt({
           title: "تم إصدار الحوالة النقدية بنجاح",
           amount,
@@ -382,6 +446,7 @@ function WalletApp() {
         const res = await WalletService.exchange(form.source, form.target, amount);
 
         haptic("success");
+        SoundService.playTransactionSuccessSound();
         const newTargetBalance = (balances[form.target] || 0) + res.received_amount;
         setReceipt({
           title: "تمت عملية المصارفة بنجاح",
@@ -446,7 +511,11 @@ function WalletApp() {
         notification={bannerNotif}
         topInset={topInset}
         onPress={(notif) => {
-          setTab("notifications");
+          if (notif.type === "otp" || notif.title.includes("OTP")) {
+            setActiveOtpNotif(notif);
+          } else {
+            setTab("notifications");
+          }
           WalletService.markNotificationRead(notif.id);
         }}
         onDismiss={() => setBannerNotif(null)}
@@ -491,6 +560,9 @@ function WalletApp() {
             refreshing={refreshing}
             onRefresh={onRefresh}
             onSelectTransaction={(tx) => setSelectedTransaction(tx)}
+            onLoadMore={handleLoadMoreTransactions}
+            loadingMore={loadingMoreTx}
+            hasMore={hasMoreTx}
           />
         )}
 
@@ -504,6 +576,10 @@ function WalletApp() {
               await loadWalletData();
             }}
             onNotificationPress={async (id) => {
+              const target = notifications.find((n) => n.id === id);
+              if (target && (target.type === "otp" || target.title.includes("OTP"))) {
+                setActiveOtpNotif(target);
+              }
               await WalletService.markNotificationRead(id);
               await loadWalletData();
             }}
@@ -511,7 +587,11 @@ function WalletApp() {
         )}
 
         {tab === "account" && (
-          <AccountScreen user={user} onLogout={handleLogout} />
+          <AccountScreen
+            user={user}
+            onLogout={handleLogout}
+            onRefreshData={() => loadWalletData()}
+          />
         )}
       </View>
 
@@ -543,13 +623,20 @@ function WalletApp() {
       {/* 3. Digital Success Receipt Modal */}
       <ReceiptModal receipt={receipt} onClose={() => setReceipt(null)} />
 
-      {/* 4. Universal Cross-Platform Alert Modal */}
+      {/* 4. Interactive Live OTP Withdrawal Modal with 5-min Countdown */}
+      <OtpWithdrawalModal
+        visible={!!activeOtpNotif}
+        notification={activeOtpNotif}
+        onClose={() => setActiveOtpNotif(null)}
+      />
+
+      {/* 5. Universal Cross-Platform Alert Modal */}
       <AlertModal
         state={alertState}
         onClose={() => setAlertState((prev) => ({ ...prev, visible: false }))}
       />
 
-      {/* 5. Animated Wafi Processing / Loading Overlay */}
+      {/* 6. Animated Wafi Processing / Loading Overlay */}
       <LoadingOverlay
         visible={executing}
         title={
