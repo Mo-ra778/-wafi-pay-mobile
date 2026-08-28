@@ -4,13 +4,27 @@ import { UserProfile } from "../data";
 
 export class AuthService {
   /**
-   * User Login with Phone & Password
+   * User Dual Login with Phone OR Email & Password
    */
-  static async login(phone: string, password: string): Promise<{ user: UserProfile; token: string }> {
-    const res = await api.post<{ token: string; user: UserProfile }>("/auth/login", {
-      phone,
+  static async login(
+    loginIdentifier: string,
+    password: string
+  ): Promise<{ user: UserProfile; token: string }> {
+    const cleanLogin = loginIdentifier.trim();
+    const isEmail = cleanLogin.includes("@");
+
+    const payload: Record<string, string> = {
+      login: cleanLogin,
       password,
-    });
+    };
+
+    if (isEmail) {
+      payload.email = cleanLogin;
+    } else {
+      payload.phone = cleanLogin;
+    }
+
+    const res = await api.post<{ token: string; user: UserProfile }>("/auth/login", payload);
 
     if (res.data?.token) {
       await storage.setItem("jwt_token", res.data.token);
@@ -29,8 +43,49 @@ export class AuthService {
     email?: string;
     password: string;
     password_confirmation?: string;
-  }): Promise<{ user: UserProfile }> {
-    const res = await api.post<{ user: UserProfile }>("/auth/register", data);
+  }): Promise<{ user: UserProfile; requires_email_verification?: boolean; message?: string }> {
+    const res = await api.post<{
+      user: UserProfile;
+      requires_email_verification?: boolean;
+      message?: string;
+    }>("/auth/register", data);
+    return res.data;
+  }
+
+  /**
+   * Verify Registration Email OTP
+   */
+  static async verifyEmailOtp(
+    email: string,
+    otp: string
+  ): Promise<{ success: boolean; message: string; user?: UserProfile; token?: string }> {
+    const res = await api.post<{
+      success: boolean;
+      message: string;
+      user?: UserProfile;
+      token?: string;
+    }>("/auth/verify-email-otp", {
+      email: email.trim(),
+      otp: otp.trim(),
+    });
+
+    if (res.data?.token) {
+      await storage.setItem("jwt_token", res.data.token);
+    }
+    if (res.data?.user) {
+      await storage.setItem("user_profile", JSON.stringify(res.data.user));
+    }
+
+    return res.data;
+  }
+
+  /**
+   * Resend Email Verification OTP
+   */
+  static async resendEmailOtp(email: string): Promise<{ success: boolean; message: string }> {
+    const res = await api.post<{ success: boolean; message: string }>("/auth/resend-email-otp", {
+      email: email.trim(),
+    });
     return res.data;
   }
 

@@ -18,6 +18,8 @@ import { Currency, currencyMeta, money } from "../../data";
 import { ExchangePreview, Operation, OperationFormState } from "../../types";
 import { COLORS } from "../../constants/theme";
 import { CurrencySelector } from "../common/CurrencySelector";
+import { BiometricService } from "../../services/biometricService";
+import * as Haptics from "expo-haptics";
 
 interface OperationsModalProps {
   operation: Operation;
@@ -40,6 +42,30 @@ export function OperationsModal({
 }: OperationsModalProps) {
   const insets = useSafeAreaInsets();
   if (!operation) return null;
+
+  const handleConfirmWithBiometrics = async () => {
+    try {
+      const isBiometricEnabled = await BiometricService.isBiometricLoginEnabled();
+      if (isBiometricEnabled) {
+        let opDesc = "العملية المالية";
+        if (operation === "transfer") opDesc = `تحويل مبلغ ${form.amount || "0"} ${form.currency}`;
+        else if (operation === "remittance") opDesc = `إرسال حوالة بمبلغ ${form.amount || "0"} ${form.currency}`;
+        else if (operation === "exchange") opDesc = `صرف مبلغ ${form.amount || "0"} ${form.source}`;
+
+        const auth = await BiometricService.authenticate(`تأكيد تنفيذ ${opDesc}`);
+        if (!auth.success) {
+          if (Platform.OS !== "web") {
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+          }
+          return;
+        }
+      }
+    } catch {
+      // Continue to execution if biometrics not available
+    }
+
+    onExecute();
+  };
 
   const getOperationInfo = () => {
     switch (operation) {
@@ -369,7 +395,7 @@ export function OperationsModal({
           {/* FIXED BOTTOM ACTION BAR */}
           <View style={[styles.bottomActionBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
             <Pressable
-              onPress={operation === "withdraw" ? onClose : onExecute}
+              onPress={operation === "withdraw" ? onClose : handleConfirmWithBiometrics}
               disabled={executing}
               style={[styles.confirmBtn, executing && { opacity: 0.7 }]}
             >

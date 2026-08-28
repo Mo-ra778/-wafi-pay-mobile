@@ -58,17 +58,7 @@ export class BiometricService {
    * Get localized Arabic label for the biometric method
    */
   static async getBiometricLabel(): Promise<string> {
-    const type = await this.getBiometricType();
-    switch (type) {
-      case "FACIAL_RECOGNITION":
-        return "بصمة الوجه (Face ID)";
-      case "FINGERPRINT":
-        return "بصمة الإصبع (Fingerprint)";
-      case "IRIS":
-        return "بصمة العين (Iris)";
-      default:
-        return "المصادقة الحيوية (Biometrics)";
-    }
+    return "بصمة الإصبع (Fingerprint)";
   }
 
   /**

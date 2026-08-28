@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { storage } from "./storage";
+import { api } from "./api";
 
 // Configure how notifications should be handled when the app is in the foreground
 Notifications.setNotificationHandler({
@@ -109,6 +110,25 @@ export class NotificationService {
       return null;
     } catch {
       return null;
+    }
+  }
+
+  /**
+   * Sync Expo Push Token with Backend API so push notifications work when app is closed
+   */
+  static async syncPushTokenWithBackend(): Promise<void> {
+    if (Platform.OS === "web") return;
+
+    try {
+      const token = await this.registerForPushNotifications();
+      if (token) {
+        await api.post("/notifications/register-token", {
+          token,
+          device_type: Platform.OS,
+        }).catch(() => null);
+      }
+    } catch (err) {
+      console.warn("Failed to sync push token with backend", err);
     }
   }
 

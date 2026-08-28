@@ -52,6 +52,7 @@ import { AlertModal } from "./src/components/common/AlertModal";
 import { BottomNavBar } from "./src/components/common/BottomNavBar";
 import { TopNotificationBanner } from "./src/components/common/TopNotificationBanner";
 import { LoadingOverlay } from "./src/components/common/LoadingOverlay";
+import { AppLockOverlay } from "./src/components/common/AppLockOverlay";
 import { OperationsModal } from "./src/components/modals/OperationsModal";
 import { ReceiptModal } from "./src/components/modals/ReceiptModal";
 import { TransactionDetailsModal } from "./src/components/transactions/TransactionDetailsModal";
@@ -81,6 +82,7 @@ function WalletApp() {
   // Authentication State
   const [authLoading, setAuthLoading] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
+  const [isLocked, setIsLocked] = useState(false);
 
   // Universal Alert Modal State
   const [alertState, setAlertState] = useState<AlertModalState>({
@@ -177,7 +179,9 @@ function WalletApp() {
       if (isAuthed) {
         const profile = await AuthService.getProfile();
         setUser(profile);
+        setIsLocked(true); // Security lock on app start!
         await loadWalletData();
+        NotificationService.syncPushTokenWithBackend();
       }
     } catch {
       await AuthService.logout();
@@ -267,7 +271,8 @@ function WalletApp() {
     }
   };
 
-  // Smart Auto-Polling with AppState listener (Paused when app is backgrounded)
+  // Smart Auto-Polling with AppState listener (Paused when app is backgrounded & Re-locks on resume)
+  const appStateRef = React.useRef(AppState.currentState);
   useEffect(() => {
     if (!user) return;
     let timer: any = null;
@@ -287,12 +292,15 @@ function WalletApp() {
     startPolling();
 
     const subscription = AppState.addEventListener("change", (nextAppState: AppStateStatus) => {
-      if (nextAppState === "active") {
+      if (appStateRef.current.match(/inactive|background/) && nextAppState === "active") {
         loadWalletData(true);
         startPolling();
-      } else {
+        // Re-lock wallet when app is resumed from background
+        setIsLocked(true);
+      } else if (nextAppState.match(/inactive|background/)) {
         stopPolling();
       }
+      appStateRef.current = nextAppState;
     });
 
     return () => {
@@ -310,7 +318,9 @@ function WalletApp() {
   // Handle Login Success
   const handleAuthSuccess = async (authUser: UserProfile) => {
     setUser(authUser);
+    setIsLocked(false);
     await loadWalletData();
+    NotificationService.syncPushTokenWithBackend();
   };
 
   // Handle Logout
@@ -676,6 +686,21 @@ function WalletApp() {
         }
         message="يرجى الانتظار، جاري تشفير وتأكيد العملية في منظومة وافي..."
       />
+
+      {/* 7. Security App Lock Screen on Startup & Resume */}
+      {user && (
+        <AppLockOverlay
+          visible={isLocked}
+          user={user}
+          onUnlock={() => setIsLocked(false)}
+          onLogout={async () => {
+            setIsLocked(false);
+            await AuthService.logout();
+            setUser(null);
+            setTab("home");
+          }}
+        />
+      )}
     </View>
   );
 }

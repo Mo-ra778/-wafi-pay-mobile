@@ -154,16 +154,16 @@ export function AccountScreen({ user, onLogout, onRefreshData }: AccountScreenPr
         {/* Biometric Toggle */}
         <View style={styles.settingsItem}>
           <MaterialCommunityIcons
-            name={biometricLabel.includes("Face") ? "face-recognition" : "fingerprint"}
+            name="fingerprint"
             size={24}
             color={biometricsEnabled ? COLORS.primary : COLORS.muted}
           />
           <View style={{ flex: 1, marginHorizontal: 12 }}>
-            <Text style={styles.settingsItemTitle}>{biometricLabel}</Text>
+            <Text style={styles.settingsItemTitle}>بصمة الإصبع (Fingerprint)</Text>
             <Text style={styles.settingsItemDesc}>
               {biometricSupported
-                ? "دخول فوري وآمن للمحفظة دون كتابة كلمة المرور"
-                : "الجهاز لا يدعم مستشعرات المصادقة الحيوية"}
+                ? "دخول فوري وتأكيد سريع للعمليات دون كتابة كلمة المرور"
+                : "الجهاز لا يدعم مستشعر بصمة الإصبع"}
             </Text>
           </View>
           {biometricSupported && (

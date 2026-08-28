@@ -20,6 +20,7 @@ import { AuthService } from "../services/authService";
 import { BiometricService } from "../services/biometricService";
 import { AlertModal } from "../components/common/AlertModal";
 import { LoadingOverlay } from "../components/common/LoadingOverlay";
+import { EmailOtpVerificationModal } from "../components/modals/EmailOtpVerificationModal";
 import { AlertModalState, UserProfile } from "../types";
 import { ServerSettingsModal } from "../components/modals/ServerSettingsModal";
 
@@ -62,6 +63,8 @@ export default function AuthScreen({ onSuccess }: Props) {
   const [serverModalVisible, setServerModalVisible] = useState(false);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState("المصادقة الحيوية");
+  const [emailOtpModalVisible, setEmailOtpModalVisible] = useState(false);
+  const [registeredEmail, setRegisteredEmail] = useState("");
 
   // Logo floating and breathing animation
   const logoScale = useRef(new Animated.Value(0.7)).current;
@@ -201,7 +204,7 @@ export default function AuthScreen({ onSuccess }: Props) {
       showAlert(
         "warning",
         "بيانات ناقصة",
-        "يرجى إدخال رقم الهاتف وكلمة المرور.",
+        "يرجى إدخال رقم الهاتف أو البريد الإلكتروني وكلمة المرور.",
       );
       return;
     }
@@ -215,7 +218,7 @@ export default function AuthScreen({ onSuccess }: Props) {
       showAlert(
         "error",
         "فشل تسجيل الدخول",
-        err.message || "رقم الهاتف أو كلمة المرور غير صحيحة.",
+        err.message || "رقم الهاتف/البريد الإلكتروني أو كلمة المرور غير صحيحة.",
       );
     } finally {
       setLoading(false);
@@ -241,6 +244,15 @@ export default function AuthScreen({ onSuccess }: Props) {
       );
       return;
     }
+    if (!email.trim() || !email.includes("@")) {
+      haptic("error");
+      showAlert(
+        "warning",
+        "البريد الإلكتروني مطلوب",
+        "يرجى إدخال بريد إلكتروني صحيح لتفعيل واستلام إشعارات حسابك.",
+      );
+      return;
+    }
     if (password.length < 6) {
       haptic("error");
       showAlert(
@@ -262,26 +274,17 @@ export default function AuthScreen({ onSuccess }: Props) {
 
     try {
       setLoading(true);
-      await AuthService.register({
+      const res = await AuthService.register({
         full_name: fullName.trim(),
         phone: phone.trim(),
-        email: email.trim() || undefined,
+        email: email.trim(),
         password,
         password_confirmation: confirmPassword,
       });
 
       haptic("success");
-      showAlert(
-        "success",
-        "تم إنشاء الحساب بنجاح",
-        "تم تسجيل طلب حسابك في النظام وهو الآن بحالة (Pending). ستتمكن من تسجيل الدخول واستخدام المحفظة فور اعتماد طلبك من قبل المشرف.",
-        "تسجيل الدخول الآن",
-        () => {
-          setMode("login");
-          setPassword("");
-          setConfirmPassword("");
-        },
-      );
+      setRegisteredEmail(email.trim());
+      setEmailOtpModalVisible(true);
     } catch (err: any) {
       haptic("error");
       showAlert(
@@ -452,55 +455,82 @@ export default function AuthScreen({ onSuccess }: Props) {
               </View>
             )}
 
-            {/* PHONE NUMBER FIELD */}
-            <View style={styles.fieldGroup}>
-              <Text style={styles.label}>رقم الجوال *</Text>
-              <View style={styles.inputContainer}>
-                <View style={styles.countryCodeBadge}>
-                  <Text style={styles.flagEmoji}>🇾🇪</Text>
-                  <Text style={styles.countryCodeText}>+967</Text>
-                </View>
-                <TextInput
-                  placeholder="77XXXXXXX"
-                  placeholderTextColor="#94A3B8"
-                  value={phone}
-                  onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                  selectionColor={THEME.primary}
-                  style={[styles.textInput, { textAlign: "left", flex: 1 }]}
-                />
-                <MaterialCommunityIcons
-                  name="phone-outline"
-                  size={20}
-                  color={THEME.primary}
-                  style={styles.fieldIcon}
-                />
-              </View>
-            </View>
-
-            {/* EMAIL FIELD (Register Only) */}
-            {mode === "register" && (
+            {/* DUAL LOGIN INPUT (Phone or Email) vs REGISTER FIELDS */}
+            {mode === "login" ? (
               <View style={styles.fieldGroup}>
-                <Text style={styles.label}>البريد الإلكتروني (اختياري)</Text>
+                <Text style={styles.label}>رقم الجوال أو البريد الإلكتروني *</Text>
                 <View style={styles.inputContainer}>
+                  <TextInput
+                    placeholder="77XXXXXXX أو user@example.com"
+                    placeholderTextColor="#94A3B8"
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType="default"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    selectionColor={THEME.primary}
+                    style={[styles.textInput, { textAlign: "left", flex: 1 }]}
+                  />
                   <MaterialCommunityIcons
-                    name="email-outline"
+                    name={phone.includes("@") ? "email-outline" : "cellphone-text"}
                     size={20}
                     color={THEME.primary}
                     style={styles.fieldIcon}
                   />
-                  <TextInput
-                    placeholder="salem@example.com"
-                    placeholderTextColor="#94A3B8"
-                    value={email}
-                    onChangeText={setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    selectionColor={THEME.primary}
-                    style={[styles.textInput, { textAlign: "left" }]}
-                  />
                 </View>
               </View>
+            ) : (
+              <>
+                {/* PHONE NUMBER FIELD (Register) */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>رقم الجوال *</Text>
+                  <View style={styles.inputContainer}>
+                    <View style={styles.countryCodeBadge}>
+                      <Text style={styles.flagEmoji}>🇾🇪</Text>
+                      <Text style={styles.countryCodeText}>+967</Text>
+                    </View>
+                    <TextInput
+                      placeholder="77XXXXXXX"
+                      placeholderTextColor="#94A3B8"
+                      value={phone}
+                      onChangeText={setPhone}
+                      keyboardType="phone-pad"
+                      selectionColor={THEME.primary}
+                      style={[styles.textInput, { textAlign: "left", flex: 1 }]}
+                    />
+                    <MaterialCommunityIcons
+                      name="phone-outline"
+                      size={20}
+                      color={THEME.primary}
+                      style={styles.fieldIcon}
+                    />
+                  </View>
+                </View>
+
+                {/* EMAIL FIELD (Register) */}
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.label}>البريد الإلكتروني للتفعيل *</Text>
+                  <View style={styles.inputContainer}>
+                    <MaterialCommunityIcons
+                      name="email-outline"
+                      size={20}
+                      color={THEME.primary}
+                      style={styles.fieldIcon}
+                    />
+                    <TextInput
+                      placeholder="salem@example.com"
+                      placeholderTextColor="#94A3B8"
+                      value={email}
+                      onChangeText={setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoCorrect={false}
+                      selectionColor={THEME.primary}
+                      style={[styles.textInput, { textAlign: "left" }]}
+                    />
+                  </View>
+                </View>
+              </>
             )}
 
             {/* PASSWORD FIELD */}
@@ -607,12 +637,12 @@ export default function AuthScreen({ onSuccess }: Props) {
                 style={styles.biometricButton}
               >
                 <MaterialCommunityIcons
-                  name={biometricLabel.includes("Face") ? "face-recognition" : "fingerprint"}
+                  name="fingerprint"
                   size={24}
                   color={THEME.primary}
                 />
                 <Text style={styles.biometricBtnText}>
-                  تسجيل الدخول السريع عبر {biometricLabel}
+                  تسجيل الدخول السريع عبر بصمة الإصبع
                 </Text>
               </Pressable>
             )}
@@ -696,6 +726,29 @@ export default function AuthScreen({ onSuccess }: Props) {
         visible={loading}
         title={mode === "login" ? "جاري تسجيل الدخول بأمان..." : "جاري تسجيل طلب الحساب..."}
         message="يرجى الانتظار، جاري تشفير وتوثيق البيانات في منظومة وافي..."
+      />
+
+      {/* Email OTP Verification Modal */}
+      <EmailOtpVerificationModal
+        visible={emailOtpModalVisible}
+        email={registeredEmail}
+        onClose={() => {
+          setEmailOtpModalVisible(false);
+          setMode("login");
+        }}
+        onVerified={(verifiedUser) => {
+          setEmailOtpModalVisible(false);
+          if (verifiedUser) {
+            onSuccess(verifiedUser);
+          } else {
+            setMode("login");
+            showAlert(
+              "success",
+              "تم تفعيل البريد الإلكتروني",
+              "تم التحقق من بريدك وتفعيل حسابك بنجاح. يمكنك الآن تسجيل الدخول إلى محفظتك."
+            );
+          }
+        }}
       />
     </KeyboardAvoidingView>
   );
