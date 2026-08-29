@@ -28,8 +28,12 @@ export function OtpWithdrawalModal({
   const [timeLeft, setTimeLeft] = useState(300);
   const [copied, setCopied] = useState(false);
 
-  // Extract 6-digit OTP code
-  const otpCode = notification?.message.match(/\b\d{6}\b/)?.[0] || "123456";
+  // Extract 6-digit OTP code (prioritize bracketed [ 123456 ] or any 6-digit number)
+  const otpMatch =
+    notification?.message.match(/\[\s*(\d{6})\s*\]/) ||
+    notification?.message.match(/\b\d{6}\b/);
+  const otpCode = otpMatch ? (otpMatch[1] || otpMatch[0]) : "123456";
+  const digits = otpCode.slice(0, 6).split("");
 
   // Calculate elapsed time from notification created_at if valid
   useEffect(() => {
@@ -91,23 +95,52 @@ export function OtpWithdrawalModal({
             </Text>
           </View>
 
-          {/* OTP Box */}
+          {/* OTP Box with 6 Individual Digit Cards */}
           <View style={[styles.otpBox, isExpired && styles.otpBoxExpired]}>
-            <Text style={[styles.otpDigits, isExpired && styles.otpDigitsExpired]}>
-              {otpCode.split("").join(" ")}
+            <Text style={[styles.otpLabelText, isExpired && { color: "#94A3B8" }]}>
+              {isExpired ? "انتهت صلاحية رمز التحقق" : "رمز التحقق المعتمد (PIN):"}
             </Text>
 
+            {/* 6 Individual Digit Cells in strict LTR layout */}
+            <Pressable
+              onPress={copyCode}
+              disabled={isExpired}
+              style={styles.otpBoxesRow}
+            >
+              {digits.map((digit, idx) => (
+                <View
+                  key={idx}
+                  style={[
+                    styles.digitCard,
+                    isExpired && styles.digitCardExpired,
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.digitText,
+                      isExpired && styles.digitTextExpired,
+                    ]}
+                  >
+                    {digit}
+                  </Text>
+                </View>
+              ))}
+            </Pressable>
+
+            {/* Quick Copy Action */}
             <Pressable
               onPress={copyCode}
               disabled={isExpired}
               style={[styles.copyBtn, copied && styles.copyBtnSuccess]}
             >
               <MaterialCommunityIcons
-                name={copied ? "check" : "content-copy"}
+                name={copied ? "check-bold" : "content-copy"}
                 size={16}
                 color="#FFFFFF"
               />
-              <Text style={styles.copyBtnText}>{copied ? "تم النسخ!" : "نسخ الرمز"}</Text>
+              <Text style={styles.copyBtnText}>
+                {copied ? "تم النسخ بنجاح!" : "نسخ الرمز كاملاً"}
+              </Text>
             </Pressable>
           </View>
 
@@ -193,45 +226,89 @@ const styles = StyleSheet.create({
   otpBox: {
     width: "100%",
     backgroundColor: "#FFFBEB",
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: "#FCD34D",
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
+    borderRadius: 20,
+    paddingVertical: 18,
+    paddingHorizontal: 12,
     alignItems: "center",
-    gap: 12,
-    marginBottom: 14,
+    marginBottom: 16,
   },
   otpBoxExpired: {
     backgroundColor: "#FEF2F2",
     borderColor: "#FCA5A5",
   },
-  otpDigits: {
-    fontSize: 32,
+  otpLabelText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#B45309",
+    marginBottom: 12,
+    textAlign: "center",
+  },
+  otpBoxesRow: {
+    flexDirection: "row",
+    direction: "ltr",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+    width: "100%",
+    marginBottom: 16,
+  },
+  digitCard: {
+    width: 42,
+    height: 52,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: "#F59E0B",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: "#D97706",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  digitCardExpired: {
+    borderColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  digitText: {
+    fontSize: 26,
     fontWeight: "900",
     color: "#B45309",
-    letterSpacing: 4,
+    textAlign: "center",
+    writingDirection: "ltr",
     fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
-  otpDigitsExpired: {
-    color: "#9CA3AF",
+  digitTextExpired: {
+    color: "#94A3B8",
     textDecorationLine: "line-through",
   },
   copyBtn: {
     flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
     gap: 6,
     backgroundColor: "#D97706",
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    shadowColor: "#D97706",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 2,
   },
   copyBtnSuccess: {
     backgroundColor: "#059669",
+    shadowColor: "#059669",
   },
   copyBtnText: {
     color: "#FFFFFF",
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: "bold",
   },
   timerRow: {

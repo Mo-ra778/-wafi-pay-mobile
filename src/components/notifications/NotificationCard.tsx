@@ -16,8 +16,8 @@ export function NotificationCard({ item, onPress }: NotificationCardProps) {
   const isRemittance = item.title.includes("حوالة") || item.message.includes("حوالة");
 
   // Extract 6-digit OTP from message if present
-  const otpMatch = item.message.match(/\b\d{6}\b/);
-  const otpCode = otpMatch ? otpMatch[0] : null;
+  const otpMatch = item.message.match(/\[\s*(\d{6})\s*\]/) || item.message.match(/\b\d{6}\b/);
+  const otpCode = otpMatch ? (otpMatch[1] || otpMatch[0]) : null;
 
   // Extract Remittance Code if present (e.g. REM-123456 or codes)
   const remMatch = item.message.match(/REM-[A-Z0-9]+/i) || item.message.match(/(?:رقم الحوالة|كود الحوالة)[:\s]+([A-Z0-9-]+)/i);
@@ -159,12 +159,15 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 12,
     borderRadius: 8,
+    direction: "ltr",
   },
   otpCodeText: {
     fontSize: 16,
     fontWeight: "900",
     color: "#92400E",
     letterSpacing: 2,
+    writingDirection: "ltr",
+    fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
   },
   copyOtpBtn: {
     flexDirection: "row",
