@@ -6,7 +6,7 @@ export const DEFAULT_LAN_IP = "192.168.0.40";
 
 // Pre-configured Server Endpoints for Quick Switching
 export const LOCAL_API_URL = `http://${DEFAULT_LAN_IP}:8000/api`;
-export const CLOUD_API_URL = "https://api.wafipay.com/api";
+export const CLOUD_API_URL = "https://ewallet-core-platform.vercel.app/api";
 
 // Set to true when building standalone production APK/IPA
 export const IS_PRODUCTION = false;
@@ -20,7 +20,7 @@ export const getApiBaseUrl = (): string => {
     return "http://127.0.0.1:8000/api";
   }
   // On Mobile Device (Android / iOS via Expo Go):
-  return LOCAL_API_URL;
+  return CLOUD_API_URL;
 };
 
 export type ApiResponse<T = any> = {
@@ -73,6 +73,18 @@ class ApiClient {
 
   getBaseUrl(): string {
     return this.baseUrl;
+  }
+
+  isOnline(): boolean {
+    return this.baseUrl.startsWith("https://ewallet-core-platform.vercel.app");
+  }
+
+  async setOnlineMode(): Promise<string> {
+    return this.setBaseUrl(CLOUD_API_URL);
+  }
+
+  async setOfflineMode(): Promise<string> {
+    return this.setBaseUrl(LOCAL_API_URL);
   }
 
   async testConnection(targetUrl?: string): Promise<{ ok: boolean; status?: number; message: string }> {

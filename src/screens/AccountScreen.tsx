@@ -32,10 +32,11 @@ export function AccountScreen({ user, onLogout, onRefreshData }: AccountScreenPr
   });
 
   const isActive = user.status === "active";
-  const currentBaseUrl = api.getBaseUrl();
+  const [currentBaseUrl, setCurrentBaseUrl] = useState(api.getBaseUrl());
 
   useEffect(() => {
     loadSettings();
+    api.loadSavedUrl().then((url) => setCurrentBaseUrl(url));
   }, [user]);
 
   const loadSettings = async () => {
@@ -222,6 +223,7 @@ export function AccountScreen({ user, onLogout, onRefreshData }: AccountScreenPr
         visible={serverModalVisible}
         onClose={() => setServerModalVisible(false)}
         onSaved={() => {
+          setCurrentBaseUrl(api.getBaseUrl());
           if (onRefreshData) onRefreshData();
         }}
       />

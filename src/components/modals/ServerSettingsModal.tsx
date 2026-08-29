@@ -114,33 +114,8 @@ export function ServerSettingsModal({ visible, onClose, onSaved }: ServerSetting
                 </View>
               </View>
 
-              {/* Quick Presets for Local vs Cloud Switching */}
+              {/* Quick Presets for Online vs Offline Switching */}
               <View style={styles.presetsRow}>
-                <Pressable
-                  onPress={() => {
-                    setUrl(LOCAL_API_URL);
-                    setTestResult(null);
-                  }}
-                  style={[
-                    styles.presetBtn,
-                    url === LOCAL_API_URL && styles.presetBtnActive,
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name="lan-connect"
-                    size={14}
-                    color={url === LOCAL_API_URL ? "#FFFFFF" : "#0D9488"}
-                  />
-                  <Text
-                    style={[
-                      styles.presetText,
-                      url === LOCAL_API_URL && styles.presetTextActive,
-                    ]}
-                  >
-                    السيرفر المحلي (LAN)
-                  </Text>
-                </Pressable>
-
                 <Pressable
                   onPress={() => {
                     setUrl(CLOUD_API_URL);
@@ -162,7 +137,32 @@ export function ServerSettingsModal({ visible, onClose, onSaved }: ServerSetting
                       url === CLOUD_API_URL && styles.presetTextActive,
                     ]}
                   >
-                    السيرفر السحابي (Cloud)
+                    أونلاين (سحابي)
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => {
+                    setUrl(LOCAL_API_URL);
+                    setTestResult(null);
+                  }}
+                  style={[
+                    styles.presetBtn,
+                    url === LOCAL_API_URL && styles.presetBtnActive,
+                  ]}
+                >
+                  <MaterialCommunityIcons
+                    name="lan-connect"
+                    size={14}
+                    color={url === LOCAL_API_URL ? "#FFFFFF" : "#0D9488"}
+                  />
+                  <Text
+                    style={[
+                      styles.presetText,
+                      url === LOCAL_API_URL && styles.presetTextActive,
+                    ]}
+                  >
+                    أوفلاين (محلي)
                   </Text>
                 </Pressable>
 

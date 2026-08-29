@@ -23,6 +23,7 @@ import { LoadingOverlay } from "../components/common/LoadingOverlay";
 import { EmailOtpVerificationModal } from "../components/modals/EmailOtpVerificationModal";
 import { AlertModalState, UserProfile } from "../types";
 import { ServerSettingsModal } from "../components/modals/ServerSettingsModal";
+import { api, CLOUD_API_URL, LOCAL_API_URL } from "../services/api";
 
 // Color Palette for Modern FinTech / Neo-Bank
 const THEME = {
@@ -65,10 +66,34 @@ export default function AuthScreen({ onSuccess }: Props) {
   const [biometricLabel, setBiometricLabel] = useState("المصادقة الحيوية");
   const [emailOtpModalVisible, setEmailOtpModalVisible] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
+  const [currentBaseUrl, setCurrentBaseUrl] = useState(api.getBaseUrl());
+  const [switchFeedback, setSwitchFeedback] = useState<string | null>(null);
 
   // Logo floating and breathing animation
   const logoScale = useRef(new Animated.Value(0.7)).current;
   const logoFloat = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    api.loadSavedUrl().then((url) => {
+      setCurrentBaseUrl(url);
+    });
+  }, []);
+
+  const handleSwitchOnline = async () => {
+    haptic("success");
+    await api.setOnlineMode();
+    setCurrentBaseUrl(CLOUD_API_URL);
+    setSwitchFeedback("متصل بالسيرفر السحابي (أونلاين)");
+    setTimeout(() => setSwitchFeedback(null), 3000);
+  };
+
+  const handleSwitchOffline = async () => {
+    haptic("light");
+    await api.setOfflineMode();
+    setCurrentBaseUrl(LOCAL_API_URL);
+    setSwitchFeedback("متصل بالسيرفر المحلي (أوفلاين)");
+    setTimeout(() => setSwitchFeedback(null), 3000);
+  };
 
   useEffect(() => {
     // 1. Entrance spring
@@ -314,15 +339,93 @@ export default function AuthScreen({ onSuccess }: Props) {
         keyboardShouldPersistTaps="handled"
       >
         {/* HERO HEADER SECTION */}
-        <View style={[styles.heroSection, { paddingTop: Math.max(insets.top + 16, Platform.OS === "android" ? 36 : 24) }]}>
-          <Pressable
-            onPress={() => setServerModalVisible(true)}
-            style={styles.serverConfigBtn}
-            hitSlop={12}
-          >
-            <MaterialCommunityIcons name="server-network" size={18} color="#A7F3D0" />
-            <Text style={styles.serverConfigBtnText}>إعدادات السيرفر</Text>
-          </Pressable>
+        <View style={[styles.heroSection, { paddingTop: Math.max(insets.top + 12, Platform.OS === "android" ? 28 : 20) }]}>
+          {/* TOP SERVER MODE DUAL SWITCHER (Online vs Offline) */}
+          <View style={styles.topServerSwitcherRow}>
+            {/* Advanced Settings Modal Button */}
+            <Pressable
+              onPress={() => setServerModalVisible(true)}
+              style={styles.serverSettingsIconBtn}
+              hitSlop={10}
+            >
+              <MaterialCommunityIcons name="cog-outline" size={18} color="#E2E8F0" />
+            </Pressable>
+
+            {/* Online / Offline Dual Button Segment */}
+            <View style={styles.serverModePillsContainer}>
+              {/* Online Button */}
+              <Pressable
+                onPress={handleSwitchOnline}
+                style={[
+                  styles.serverModePill,
+                  currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app") &&
+                    styles.serverModePillActiveOnline,
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="cloud-check"
+                  size={15}
+                  color={
+                    currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app")
+                      ? "#FFFFFF"
+                      : "#A7F3D0"
+                  }
+                />
+                <Text
+                  style={[
+                    styles.serverModePillText,
+                    currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app") &&
+                      styles.serverModePillTextActive,
+                  ]}
+                >
+                  أونلاين (سحابي)
+                </Text>
+                {currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app") && (
+                  <View style={styles.activeDotOnline} />
+                )}
+              </Pressable>
+
+              {/* Offline / Local Button */}
+              <Pressable
+                onPress={handleSwitchOffline}
+                style={[
+                  styles.serverModePill,
+                  !currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app") &&
+                    styles.serverModePillActiveOffline,
+                ]}
+              >
+                <MaterialCommunityIcons
+                  name="lan-connect"
+                  size={15}
+                  color={
+                    !currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app")
+                      ? "#FFFFFF"
+                      : "#FDE68A"
+                  }
+                />
+                <Text
+                  style={[
+                    styles.serverModePillText,
+                    !currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app") &&
+                      styles.serverModePillTextActive,
+                  ]}
+                >
+                  أوفلاين (محلي)
+                </Text>
+                {!currentBaseUrl.startsWith("https://ewallet-core-platform.vercel.app") && (
+                  <View style={styles.activeDotOffline} />
+                )}
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Toast / Feedback Banner on Mode Switch */}
+          {switchFeedback && (
+            <View style={styles.feedbackBanner}>
+              <MaterialCommunityIcons name="check-circle" size={13} color="#A7F3D0" />
+              <Text style={styles.feedbackBannerText}>{switchFeedback}</Text>
+            </View>
+          )}
 
           <View style={styles.decorCircle1} />
           <View style={styles.decorCircle2} />
@@ -774,25 +877,97 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: THEME.heroBg,
   },
-  serverConfigBtn: {
-    position: "absolute",
-    top: Platform.OS === "android" ? 14 : 10,
-    left: 16,
-    zIndex: 10,
-    flexDirection: "row",
+  // TOP SERVER MODE SWITCHER
+  topServerSwitcherRow: {
+    width: "100%",
+    flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    justifyContent: "space-between",
+    marginBottom: 16,
+    zIndex: 20,
+  },
+  serverModePillsContainer: {
+    flexDirection: "row-reverse",
+    backgroundColor: "rgba(0, 0, 0, 0.22)",
+    padding: 3,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.15)",
+    gap: 4,
+  },
+  serverModePill: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
     paddingVertical: 6,
     paddingHorizontal: 12,
-    borderRadius: 20,
+    borderRadius: 18,
+    gap: 6,
+  },
+  serverModePillActiveOnline: {
+    backgroundColor: "#0D9488",
+    shadowColor: "#0D9488",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  serverModePillActiveOffline: {
+    backgroundColor: "#D97706",
+    shadowColor: "#D97706",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.4,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  serverModePillText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#E2E8F0",
+  },
+  serverModePillTextActive: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
+  },
+  activeDotOnline: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#34D399",
+  },
+  activeDotOffline: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#FDE68A",
+  },
+  serverSettingsIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "rgba(255, 255, 255, 0.12)",
+    justifyContent: "center",
+    alignItems: "center",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
-  serverConfigBtnText: {
+
+  feedbackBanner: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(13, 148, 136, 0.25)",
+    paddingVertical: 5,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: "rgba(167, 243, 208, 0.3)",
+    marginBottom: 12,
+    zIndex: 15,
+  },
+  feedbackBannerText: {
     color: "#A7F3D0",
     fontSize: 11,
-    fontWeight: "bold",
+    fontWeight: "600",
   },
   decorCircle1: {
     position: "absolute",

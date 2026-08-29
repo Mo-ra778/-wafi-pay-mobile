@@ -8,3 +8,4 @@ ios/
 *.exe
 cloudflared.exe
 generate_wavs.js
+dist/
