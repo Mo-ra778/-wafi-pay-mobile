@@ -1,16 +1,26 @@
 import { Platform } from "react-native";
 import { storage } from "./storage";
 
-// Default Local Network IP fallback for Phone & Expo Go connectivity
+// Default Local Network IP for Phone & Expo Go connectivity
 export const DEFAULT_LAN_IP = "192.168.0.40";
 
-// Determine default Base URL depending on execution platform
+// Pre-configured Server Endpoints for Quick Switching
+export const LOCAL_API_URL = `http://${DEFAULT_LAN_IP}:8000/api`;
+export const CLOUD_API_URL = "https://api.wafipay.com/api";
+
+// Set to true when building standalone production APK/IPA
+export const IS_PRODUCTION = false;
+
+// Determine default Base URL depending on environment and execution platform
 export const getApiBaseUrl = (): string => {
+  if (IS_PRODUCTION) {
+    return CLOUD_API_URL;
+  }
   if (Platform.OS === "web") {
     return "http://127.0.0.1:8000/api";
   }
   // On Mobile Device (Android / iOS via Expo Go):
-  return `http://${DEFAULT_LAN_IP}:8000/api`;
+  return LOCAL_API_URL;
 };
 
 export type ApiResponse<T = any> = {

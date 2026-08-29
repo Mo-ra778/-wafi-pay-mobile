@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { api, DEFAULT_LAN_IP } from "../../services/api";
+import { api, DEFAULT_LAN_IP, LOCAL_API_URL, CLOUD_API_URL } from "../../services/api";
 import { COLORS } from "../../constants/theme";
 
 interface ServerSettingsModalProps {
@@ -114,25 +114,76 @@ export function ServerSettingsModal({ visible, onClose, onSaved }: ServerSetting
                 </View>
               </View>
 
-              {/* Quick Presets */}
+              {/* Quick Presets for Local vs Cloud Switching */}
               <View style={styles.presetsRow}>
                 <Pressable
-                  onPress={() => setUrl(`http://${DEFAULT_LAN_IP}:8000/api`)}
-                  style={styles.presetBtn}
+                  onPress={() => {
+                    setUrl(LOCAL_API_URL);
+                    setTestResult(null);
+                  }}
+                  style={[
+                    styles.presetBtn,
+                    url === LOCAL_API_URL && styles.presetBtnActive,
+                  ]}
                 >
-                  <Text style={styles.presetText}>LAN IP: {DEFAULT_LAN_IP}</Text>
+                  <MaterialCommunityIcons
+                    name="lan-connect"
+                    size={14}
+                    color={url === LOCAL_API_URL ? "#FFFFFF" : "#0D9488"}
+                  />
+                  <Text
+                    style={[
+                      styles.presetText,
+                      url === LOCAL_API_URL && styles.presetTextActive,
+                    ]}
+                  >
+                    السيرفر المحلي (LAN)
+                  </Text>
                 </Pressable>
+
                 <Pressable
-                  onPress={() => setUrl("http://127.0.0.1:8000/api")}
-                  style={styles.presetBtn}
+                  onPress={() => {
+                    setUrl(CLOUD_API_URL);
+                    setTestResult(null);
+                  }}
+                  style={[
+                    styles.presetBtn,
+                    url === CLOUD_API_URL && styles.presetBtnActive,
+                  ]}
                 >
-                  <Text style={styles.presetText}>Localhost (127.0.0.1)</Text>
+                  <MaterialCommunityIcons
+                    name="cloud-check-outline"
+                    size={14}
+                    color={url === CLOUD_API_URL ? "#FFFFFF" : "#0D9488"}
+                  />
+                  <Text
+                    style={[
+                      styles.presetText,
+                      url === CLOUD_API_URL && styles.presetTextActive,
+                    ]}
+                  >
+                    السيرفر السحابي (Cloud)
+                  </Text>
                 </Pressable>
+
                 <Pressable
-                  onPress={() => setUrl("http://10.0.2.2:8000/api")}
-                  style={styles.presetBtn}
+                  onPress={() => {
+                    setUrl("http://127.0.0.1:8000/api");
+                    setTestResult(null);
+                  }}
+                  style={[
+                    styles.presetBtn,
+                    url === "http://127.0.0.1:8000/api" && styles.presetBtnActive,
+                  ]}
                 >
-                  <Text style={styles.presetText}>Android Emulator (10.0.2.2)</Text>
+                  <Text
+                    style={[
+                      styles.presetText,
+                      url === "http://127.0.0.1:8000/api" && styles.presetTextActive,
+                    ]}
+                  >
+                    Localhost
+                  </Text>
                 </Pressable>
               </View>
 
@@ -302,17 +353,28 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   presetBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     backgroundColor: "#F1F5F9",
-    paddingVertical: 5,
-    paddingHorizontal: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E2E8F0",
   },
+  presetBtnActive: {
+    backgroundColor: "#0D9488",
+    borderColor: "#0D9488",
+  },
   presetText: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: "600",
     color: "#475569",
+  },
+  presetTextActive: {
+    color: "#FFFFFF",
+    fontWeight: "bold",
   },
   resultBox: {
     flexDirection: "row",
