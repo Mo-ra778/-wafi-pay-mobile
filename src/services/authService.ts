@@ -151,6 +151,43 @@ export class AuthService {
   }
 
   /**
+   * Verify Password Reset OTP (Verify step before password entry)
+   */
+  static async verifyResetOtp(
+    identifier: string,
+    otp: string
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data?: { verified: boolean; email?: string; phone?: string };
+  }> {
+    const cleanInput = identifier.trim();
+    const isEmail = cleanInput.includes("@");
+
+    const payload: Record<string, string> = {
+      otp: otp.trim(),
+      identifier: cleanInput,
+    };
+    if (isEmail) {
+      payload.email = cleanInput;
+    } else {
+      payload.phone = cleanInput;
+    }
+
+    const res = await api.post<{
+      verified: boolean;
+      email?: string;
+      phone?: string;
+    }>("/auth/verify-reset-otp", payload);
+
+    return {
+      success: res.success ?? true,
+      message: res.message || "تم التحقق من الرمز بنجاح!",
+      data: res.data,
+    };
+  }
+
+  /**
    * Confirm OTP and Reset Password
    */
   static async resetPassword(data: {
