@@ -32,7 +32,9 @@
     "react-native-web": "^0.21.0"
   },
   "devDependencies": {
+    "@babel/helper-module-imports": "^8.0.0",
     "@types/react": "~19.1.17",
+    "debug": "^4.4.3",
     "typescript": "~5.9.3"
   }
 }

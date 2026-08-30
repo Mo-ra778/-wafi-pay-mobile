@@ -57,36 +57,135 @@ export class AuthService {
    */
   static async verifyEmailOtp(
     email: string,
-    otp: string
+    otp: string,
+    phone?: string
   ): Promise<{ success: boolean; message: string; user?: UserProfile; token?: string }> {
+    const cleanEmail = (email || "").trim();
+    const cleanOtp = (otp || "").trim();
+
+    const payload: Record<string, string> = {
+      email: cleanEmail,
+      otp: cleanOtp,
+    };
+
+    if (phone && phone.trim()) {
+      payload.phone = phone.trim();
+    }
+
     const res = await api.post<{
-      success: boolean;
-      message: string;
       user?: UserProfile;
       token?: string;
-    }>("/auth/verify-email-otp", {
-      email: email.trim(),
-      otp: otp.trim(),
-    });
+      [key: string]: any;
+    }>("/auth/verify-email-otp", payload);
 
-    if (res.data?.token) {
-      await storage.setItem("jwt_token", res.data.token);
+    const user = res.data?.user;
+    const token = res.data?.token;
+
+    if (token) {
+      await storage.setItem("jwt_token", token);
     }
-    if (res.data?.user) {
-      await storage.setItem("user_profile", JSON.stringify(res.data.user));
+    if (user) {
+      await storage.setItem("user_profile", JSON.stringify(user));
     }
 
-    return res.data;
+    return {
+      success: res.success ?? true,
+      message: res.message || "تم التحقق بنجاح",
+      user,
+      token,
+    };
   }
 
   /**
    * Resend Email Verification OTP
    */
-  static async resendEmailOtp(email: string): Promise<{ success: boolean; message: string }> {
-    const res = await api.post<{ success: boolean; message: string }>("/auth/resend-email-otp", {
-      email: email.trim(),
-    });
-    return res.data;
+  static async resendEmailOtp(email: string, phone?: string): Promise<{ success: boolean; message: string }> {
+    const payload: Record<string, string> = {
+      email: (email || "").trim(),
+    };
+
+    if (phone && phone.trim()) {
+      payload.phone = phone.trim();
+    }
+
+    const res = await api.post<{ success?: boolean; message?: string }>("/auth/resend-email-otp", payload);
+    return {
+      success: res.success ?? true,
+      message: res.message || "تم إعادة إرسال الرمز بنجاح",
+    };
+  }
+
+  /**
+   * Request Password Reset OTP (Forgot Password)
+   */
+  static async forgotPassword(
+    identifier: string
+  ): Promise<{
+    success: boolean;
+    message: string;
+    data: { email: string; email_sent: boolean; expires_in_seconds: number };
+  }> {
+    const cleanInput = identifier.trim();
+    const isEmail = cleanInput.includes("@");
+
+    const payload: Record<string, string> = {
+      identifier: cleanInput,
+    };
+    if (isEmail) {
+      payload.email = cleanInput;
+    } else {
+      payload.phone = cleanInput;
+    }
+
+    const res = await api.post<{
+      email: string;
+      email_sent: boolean;
+      expires_in_seconds: number;
+    }>("/auth/forgot-password", payload);
+
+    return {
+      success: res.success ?? true,
+      message: res.message || "تم إرسال رمز استعادة كلمة المرور بنجاح.",
+      data: res.data,
+    };
+  }
+
+  /**
+   * Confirm OTP and Reset Password
+   */
+  static async resetPassword(data: {
+    identifier: string;
+    otp: string;
+    password: string;
+  }): Promise<{
+    success: boolean;
+    message: string;
+    data?: { user_id: string; email: string };
+  }> {
+    const cleanInput = data.identifier.trim();
+    const isEmail = cleanInput.includes("@");
+
+    const payload: Record<string, string> = {
+      otp: data.otp.trim(),
+      password: data.password,
+      identifier: cleanInput,
+    };
+    if (isEmail) {
+      payload.email = cleanInput;
+    } else {
+      payload.phone = cleanInput;
+    }
+
+    const res = await api.post<{
+      user_id: string;
+      email: string;
+    }>("/auth/reset-password", payload);
+
+    return {
+      success: res.success ?? true,
+      message: res.message || "تم إعادة تعيين كلمة المرور بنجاح!",
+      data: res.data,
+    };
   }
 
   /**

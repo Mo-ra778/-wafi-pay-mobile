@@ -488,6 +488,8 @@ sequenceDiagram
 * `POST /api/auth/login`: تسجيل الدخول المزدوج (البيانات: `login`, `password`).
 * `POST /api/auth/verify-email-otp`: تأكيد كود البريد (البيانات: `email`, `otp`).
 * `POST /api/auth/resend-email-otp`: إعادة إرسال كود البريد (البيانات: `email`).
+* `POST /api/auth/forgot-password`: طلب رمز استعادة كلمة المرور (البيانات: `email` أو `phone` أو `identifier`).
+* `POST /api/auth/reset-password`: تأكيد الرمز وتعيين كلمة مرور جديدة (البيانات: `email` أو `phone` أو `identifier`, `otp`, `password`).
 * `GET /api/auth/profile`: جلب الملف الشخصي والأرصدة الحالية (يتطلب Bearer JWT).
 * `POST /api/auth/logout`: تسجيل الخروج وإلغاء صلاحية التوكن.
 

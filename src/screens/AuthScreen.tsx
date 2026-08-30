@@ -21,6 +21,7 @@ import { BiometricService } from "../services/biometricService";
 import { AlertModal } from "../components/common/AlertModal";
 import { LoadingOverlay } from "../components/common/LoadingOverlay";
 import { EmailOtpVerificationModal } from "../components/modals/EmailOtpVerificationModal";
+import { ForgotPasswordModal } from "../components/modals/ForgotPasswordModal";
 import { AlertModalState, UserProfile } from "../types";
 import { ServerSettingsModal } from "../components/modals/ServerSettingsModal";
 import { api, CLOUD_API_URL, LOCAL_API_URL } from "../services/api";
@@ -45,6 +46,7 @@ const THEME = {
   roseSoft: "#FFE4E6",
   tealSoft: "#CCFBF1",
   emeraldSoft: "#D1FAE5",
+
 };
 
 type Props = {
@@ -65,6 +67,7 @@ export default function AuthScreen({ onSuccess }: Props) {
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricLabel, setBiometricLabel] = useState("المصادقة الحيوية");
   const [emailOtpModalVisible, setEmailOtpModalVisible] = useState(false);
+  const [forgotPasswordModalVisible, setForgotPasswordModalVisible] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
   const [currentBaseUrl, setCurrentBaseUrl] = useState(api.getBaseUrl());
   const [switchFeedback, setSwitchFeedback] = useState<string | null>(null);
@@ -642,13 +645,10 @@ export default function AuthScreen({ onSuccess }: Props) {
                 <Text style={styles.label}>كلمة المرور *</Text>
                 {mode === "login" && (
                   <Pressable
-                    onPress={() =>
-                      showAlert(
-                        "info",
-                        "استعادة كلمة المرور",
-                        "يرجى مراجعة إدارة النظام أو التوجه لأقرب وكيل معتمد للتحقق وإعادة تعيين كلمة المرور.",
-                      )
-                    }
+                    onPress={() => {
+                      haptic();
+                      setForgotPasswordModalVisible(true);
+                    }}
                   >
                     <Text style={styles.forgotText}>نسيت كلمة المرور؟</Text>
                   </Pressable>
@@ -834,7 +834,8 @@ export default function AuthScreen({ onSuccess }: Props) {
       {/* Email OTP Verification Modal */}
       <EmailOtpVerificationModal
         visible={emailOtpModalVisible}
-        email={registeredEmail}
+        email={registeredEmail || email}
+        phone={phone}
         onClose={() => {
           setEmailOtpModalVisible(false);
           setMode("login");
@@ -851,6 +852,18 @@ export default function AuthScreen({ onSuccess }: Props) {
               "تم التحقق من بريدك وتفعيل حسابك بنجاح. يمكنك الآن تسجيل الدخول إلى محفظتك."
             );
           }
+        }}
+      />
+
+      {/* Forgot Password Modal */}
+      <ForgotPasswordModal
+        visible={forgotPasswordModalVisible}
+        initialIdentifier={phone.trim()}
+        onClose={() => setForgotPasswordModalVisible(false)}
+        onSuccess={(msg) => {
+          setForgotPasswordModalVisible(false);
+          setMode("login");
+          showAlert("success", "تم تغيير كلمة المرور بنجاح", msg);
         }}
       />
     </KeyboardAvoidingView>

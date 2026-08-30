@@ -19,11 +19,12 @@ import { COLORS } from "../../constants/theme";
 type Props = {
   visible: boolean;
   email: string;
+  phone?: string;
   onClose: () => void;
   onVerified: (user?: UserProfile) => void;
 };
 
-export function EmailOtpVerificationModal({ visible, email, onClose, onVerified }: Props) {
+export function EmailOtpVerificationModal({ visible, email, phone, onClose, onVerified }: Props) {
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
@@ -101,7 +102,8 @@ export function EmailOtpVerificationModal({ visible, email, onClose, onVerified 
       setLoading(true);
       setErrorMsg(null);
 
-      const res = await AuthService.verifyEmailOtp(email, code);
+      const cleanEmail = (email || "").trim();
+      const res = await AuthService.verifyEmailOtp(cleanEmail, code, phone);
 
       if (res.success || res.user) {
         SoundService.playSuccess();
@@ -131,7 +133,8 @@ export function EmailOtpVerificationModal({ visible, email, onClose, onVerified 
     try {
       setResending(true);
       setErrorMsg(null);
-      await AuthService.resendEmailOtp(email);
+      const cleanEmail = (email || "").trim();
+      await AuthService.resendEmailOtp(cleanEmail, phone);
       setTimer(60);
       setSuccessMsg("تم إرسال رمز تحقق جديد إلى بريدك ✉️");
       setOtp(["", "", "", "", "", ""]);
@@ -300,7 +303,8 @@ const styles = StyleSheet.create({
     color: COLORS.primaryDark,
   },
   otpContainer: {
-    flexDirection: "row-reverse",
+    flexDirection: "row",
+    direction: "ltr",
     justifyContent: "center",
     gap: 8,
     marginBottom: 16,
@@ -317,6 +321,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: "bold",
     color: COLORS.ink,
+    writingDirection: "ltr",
   },
   otpBoxFilled: {
     borderColor: COLORS.primary,
