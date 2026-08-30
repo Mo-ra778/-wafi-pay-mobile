@@ -50,6 +50,7 @@
 11. [دليل الإعداد والتشغيل المحلي والنشر السحابي (Full-Stack Setup & Deployment Guide)](#11-دليل-الإعداد-والتشغيل-المحلي-والنشر-السحابي-full-stack-setup--deployment-guide)
 12. [بيانات الحسابات التجريبية للاختبار (Test & Demo Credentials)](#12-بيانات-الحسابات-التجريبية-للاختبار-test--demo-credentials)
 13. [دليل حل المشاكل والأسئلة الشائعة (Troubleshooting & FAQs)](#13-دليل-حل-المشاكل-والأسئلة-الشائعة-troubleshooting--faqs)
+14. [المطوّر وقنوات التواصل والدعم الفني (Developer & Contacts)](#14-المطوّر-وقنوات-التواصل-والدعم-الفني-developer--contacts)
 
 ---
 
@@ -598,6 +599,40 @@ php artisan serve --host 0.0.0.0 --port 8000
   * **ج:** يتلف الرمز تلقائياً من الـ Cache، وتظهر رسالة تنبيه للوكيل بانتهاء الصلاحية ويطلب من العميل إعادة طلب السحب لضمان الحماية.
 * **س: لماذا لا تظهر الأزرار المالية للعميل الجديد؟**
   * **ج:** لأن أي حساب جديد يكون افتراضياً بحالة `pending`. يجب على المشرف الدخول إلى لوحة التحكم (`/admin/users`) والضغط على "موافقة واعتماد" لتفعيل الحساب فورياً.
+
+---
+
+## 👨‍💻 14. المطوّر وقنوات التواصل والدعم الفني (Developer & Contacts)
+
+<div align="center">
+
+### 🌟 م. محمد رشاد أحمد محمد الإدريسي | Eng. Mohammed Rashad Al-Edrisi
+**مهندس ذكاء اصطناعي، مطوّر برمجيات وتطبيقات ويب، ورائد أعمال تقني**<br />
+*AI Engineer, Full-Stack FinTech Developer & Tech Entrepreneur*
+
+<p align="center">
+  <a href="https://x.com/AladreesiRashad"><img src="https://img.shields.io/badge/Twitter_/_X-@AladreesiRashad-000000?style=for-the-badge&logo=x&logoColor=white" alt="Twitter/X" /></a>
+  <a href="https://www.linkedin.com/in/mohammed-al-edrisi-ba4292305"><img src="https://img.shields.io/badge/LinkedIn-Mohammed_Al--Edrisi-0A66C2?style=for-the-badge&logo=linkedin&logoColor=white" alt="LinkedIn" /></a>
+  <a href="https://github.com/Mo-ra778"><img src="https://img.shields.io/badge/GitHub-Mo--ra778-181717?style=for-the-badge&logo=github&logoColor=white" alt="GitHub" /></a>
+  <a href="https://wa.me/967784401779"><img src="https://img.shields.io/badge/WhatsApp-+967_784_401_779-25D366?style=for-the-badge&logo=whatsapp&logoColor=white" alt="WhatsApp" /></a>
+  <a href="mailto:mohammedalidrisi001@gmail.com"><img src="https://img.shields.io/badge/Gmail-mohammedalidrisi001@gmail.com-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Gmail" /></a>
+  <a href="https://mohammed-edrees.vercel.app/"><img src="https://img.shields.io/badge/Portfolio-mohammed--edrees.vercel.app-0D9488?style=for-the-badge&logo=vercel&logoColor=white" alt="Portfolio" /></a>
+</p>
+
+| وسيلة التواصل | المعرف / الرقم | الرابط المباشر |
+| :--- | :--- | :--- |
+| 𝕏 **Twitter / X** | `@AladreesiRashad` | [x.com/AladreesiRashad](https://x.com/AladreesiRashad) |
+| 💼 **LinkedIn** | `mohammed-al-edrisi` | [linkedin.com/in/mohammed-al-edrisi-ba4292305](https://www.linkedin.com/in/mohammed-al-edrisi-ba4292305) |
+| 🐙 **GitHub** | `Mo-ra778` | [github.com/Mo-ra778](https://github.com/Mo-ra778) |
+| 📘 **Facebook** | `mohammed.aledrisi.849013` | [facebook.com/mohammed.aledrisi.849013](https://www.facebook.com/mohammed.aledrisi.849013/) |
+| 📸 **Instagram** | `@m_rzi_0` | [instagram.com/m_rzi_0](https://www.instagram.com/m_rzi_0) |
+| 🧵 **Threads** | `@m_rzi_0` | [threads.net/@m_rzi_0](https://www.threads.com/@m_rzi_0) |
+| 🟢 **WhatsApp** | `+967 784 401 779` | [wa.me/967784401779](https://wa.me/967784401779) |
+| 📞 **اتصال هاتفي** | `+967 784 401 779` | [`tel:+967784401779`](tel:+967784401779) |
+| 📧 **البريد الإلكتروني** | `mohammedalidrisi001@gmail.com` | [`mailto:mohammedalidrisi001@gmail.com`](mailto:mohammedalidrisi001@gmail.com) |
+| 🌍 **الموقع الشخصي** | `mohammed-edrees.vercel.app` | [mohammed-edrees.vercel.app](https://mohammed-edrees.vercel.app/) |
+
+</div>
 
 ---
 
