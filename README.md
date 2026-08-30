@@ -1,12 +1,13 @@
-# 💳 منظومة وافي للمدفوعات والمحفظة الإلكترونية | Wafi Pay FinTech Ecosystem
+# 💳 الدليل الشامل والموسوعي لمنظومة وافي للمدفوعات والمحفظة الإلكترونية
+# Wafi Pay E-Wallet & Digital Banking Platform — Master Documentation
 
 <p align="center">
-  <img src="./assets/logo.png" alt="Wafi Pay Logo" width="140" height="140" style="border-radius: 28px; box-shadow: 0 10px 25px rgba(13,148,136,0.25);" />
+  <img src="./assets/logo.png" alt="Wafi Pay Logo" width="150" height="150" style="border-radius: 30px; box-shadow: 0 12px 30px rgba(13,148,136,0.3);" />
 </p>
 
 <p align="center">
-  <b>منظومة مالية ومصرفية رقمية متكاملة وحساب مصرفي ذكي للمدفوعات الفورية والحوالات والمصارفة وشبكة الوكلاء</b><br />
-  <i>An Enterprise-Grade, High-Security Full-Stack FinTech E-Wallet & Digital Banking Platform</i>
+  <b>منظومة مالية ومصرفية رقمية متكاملة وحساب مصرفي ذكي للمدفوعات الفورية، الحوالات، المصارفة، شبكة الوكلاء، والرقابة الإدارية</b><br />
+  <i>An Enterprise-Grade, High-Security Full-Stack FinTech Ecosystem & Core Banking Platform</i>
 </p>
 
 <p align="center">
@@ -23,493 +24,580 @@
 
 ---
 
-## 📑 فهرس المحتويات (Table of Contents)
+## 📑 الفهرس التفصيلي الشامل (Table of Contents)
 
-1. [نظرة عامة على المنظومة (System Overview)](#-1-نظرة-عامة-على-المنظومة-system-overview)
-2. [المعمارية الهندسية والمخططات (System Architecture)](#-2-المعمارية-الهندسية-والمخططات-system-architecture)
-3. [أطراف المنظومة والصلاحيات (Actors & Roles Matrix)](#-3-أطراف-المنظومة-والصلاحيات-actors--roles-matrix)
-4. [مخطط قاعدة البيانات ودفتر الأستاذ (Database Schema & Ledger)](#-4-مخطط-قاعدة-البيانات-ودفتر-الأستاذ-database-schema--ledger)
-5. [الميزات والخدمات المصرفية بالتفصيل (Core Features Breakdown)](#-5-الميزات-والخدمات-المصرفية-بالتفصيل-core-features-breakdown)
-   - [أ. تطبيق العميل (Wafi Pay Mobile App)](#أ-تطبيق-العميل-wafi-pay-mobile-app)
-   - [ب. بوابة الوكلاء المعتمدين (Agent Web Portal)](#ب-بوابة-الوكلاء-المعتمدين-agent-web-portal)
-   - [ج. لوحة تحكم الإدارة والرقابة (Admin Management Console)](#ج-لوحة-تحكم-الإدارة-والرقابة-admin-management-console)
-6. [دورات العمليات المالية الحساسة (Financial Sequence Flows)](#-6-دورات-العمليات-المالية-الحساسة-financial-sequence-flows)
-7. [الأمان والحماية ومكافحة الاحتيال (Security & Fraud Prevention)](#-7-الأمان-والحماية-ومكافحة-الاحتيال-security--fraud-prevention)
-8. [مرجع نقاط الاتصال البرمجية (REST API Endpoints Reference)](#-8-مرجع-نقاط-الاتصال-البرمجية-rest-api-endpoints-reference)
-9. [هيكلية ملفات المشروع الشاملة (Project Directory Structure)](#-9-هيكلية-ملفات-المشروع-الشاملة-project-directory-structure)
-10. [دليل التثبيت والتشغيل المحلي والنشر (Installation & Deployment Guide)](#-10-دليل-التثبيت-والتشغيل-المحلي-والنشر-installation--deployment-guide)
-
----
-
-## 🌟 1. نظرة عامة على المنظومة (System Overview)
-
-**وافي باي (Wafi Pay)** هو نظام مالي رقمي متكامل (**FinTech Ecosystem**) مبني وفق معمارية الخادم والعميل (**Client-Server Architecture**). تم تصميم النظام لتلبية الاحتياجات المصرفية الرقمية للأفراد وشبكات الصرافة والوكلاء الماليين، ويوفر بيئة آمنة لتداول الأموال عبر 4 عملات رئيسية مع دعم كامل لعمليات الإيداع والسحب النقدي (**Cash-In / Cash-Out**) عبر الوكلاء المعتمدين، وإصدار الحوالات الفورية لغير المشتركين، مع رقابة إدارية ومحاسبية صارمة تتوافق مع معايير **ACID Compliance**.
-
-### أبرز الركائز الهندسية:
-* **التوافق التام مع ACID Transactions:** جميع التحويلات، السحوبات، والإيداعات مغلفة بالكامل داخل `DB::transaction()` مع آليات قفل السجلات المصرفية لمنع التعارض وسرقة التزامن (**Race Conditions**).
-* **الأمان البيومتري والتوثيق المزدوج:** قفل التطبيق ببصمة الإصبع عند الفتح واستئناف التطبيق من الخلفية، واشتراط البصمة لتفويض العمليات، والتحقق عبر البريد الإلكتروني (Email OTP).
-* **إدارة الحسابات المشروطة (Account Lifecycle):** الحسابات الجديدة تدخل في حالة **معلق (`pending`)** افتراضياً، وتخضع لموافقة الإدارة قبل تفعيل إمكانية إجراء العمليات المالية.
-* **نظام الـ OTP المزدوج والمحصن ضد أخطاء الـ RTL:** توليد رموز سحب نقدي صالحة لـ 5 دقائق مخزنة في Redis/Cache، وتُعرض للعميل في 6 خانات PIN مستقلة مصممة لمنع كسر الأسطر أو انقلاب الترتيب بالأجهزة العربية.
-* **التبديل الذكي بين الخوادم:** دعم تشغيل واختبار التطبيق محلياً عبر شبكة الـ LAN، أو سحابياً عبر خوادم الإنتاج المباشرة بلمسة زر واحدة مع فحص سرعة الاستجابة (Ping Test).
+1. [نظرة عامة على المنظومة والهوية المصرفية](#1-نظرة-عامة-على-المنظومة-والهوية-المصرفية)
+2. [المعمارية الهندسية الشاملة (Full-Stack Architecture)](#2-المعمارية-الهندسية-الشاملة-full-stack-architecture)
+3. [أطراف النظام والصلاحيات ودورة حياة الحسابات](#3-أطراف-النظام-والصلاحيات-ودورة-حياة-الحسابات)
+4. [مخطط قاعدة البيانات وميثاق دفتر الأستاذ (Database Schema & Ledger)](#4-مخطط-قاعدة-البيانات-وميثاق-دفتر-الأستاذ-database-schema--ledger)
+5. [الميزات والخدمات المصرفية بالتفصيل الدقيق (Feature-by-Feature Deep Dive)](#5-الميزات-والخدمات-المصرفية-بالتفصيل-الدقيق-feature-by-feature-deep-dive)
+   - [5.1 الأمان المصرفي وقفل التطبيق البيومتري (Biometrics & App Lock)](#51-الأمان-المصرفي-وقفل-التطبيق-البيومتري-biometrics--app-lock)
+   - [5.2 التسجيل والدخول المزدوج وتأكيد البريد الإلكتروني (Dual Auth & Email OTP)](#52-التسجيل-والدخول-المزدوج-وتأكيد-البريد-الإلكتروني-dual-auth--email-otp)
+   - [5.3 الحسابات متعددة العملات والمصارفة الحية (Multi-Currency Vaults & Exchange)](#53-الحسابات-متعددة-العملات-والمصارفة-الحية-multi-currency-vaults--exchange)
+   - [5.4 التحويل الفوري المباشر بين المشتركين (P2P Instant Transfer)](#54-التحويل-الفوري-المباشر-بين-المشتركين-p2p-instant-transfer)
+   - [5.5 منظومة الحوالات النقدية لغير المشتركين (Cash Remittances Engine)](#55-منظومة-الحوالات-النقدية-لغير-المشتركين-cash-remittances-engine)
+   - [5.6 السحب والإيداع النقدي وشبكة الوكلاء (Cash-In & Two-Step Cash-Out with OTP)](#56-السحب-والإيداع-النقدي-وشبكة-الوكلاء-cash-in--two-step-cash-out-with-otp)
+   - [5.7 نافذة الـ OTP المحصنة ضد كسر الأسطر وانعكاس الـ RTL](#57-نافذة-الـ-otp-المحصنة-ضد-كسر-الأسطر-وانعكاس-الـ-rtl)
+   - [5.8 دفتر الأستاذ والسندات الرقمية الرسمية (Ledger, Filters & Receipt Modal)](#58-دفتر-الأستاذ-والسندات-الرقمية-الرسمية-ledger-filters--receipt-modal)
+   - [5.9 منظومة الإشعارات السحابية وشريط التنبيه اللحظي (Push Alerts & In-App Banner)](#59-منظومة-الإشعارات-السحابية-وشريط-التنبيه-اللحظي-push-alerts--in-app-banner)
+   - [5.10 المحرك الحسي والصوتي والرسومات الفيكتور (Sound, Haptic & Motion Engine)](#510-المحرك-الحسي-والصوتي-والرسومات-الفيكتور-sound-haptic--motion-engine)
+   - [5.11 مفتاح التبديل الذكي بين الخوادم واختبار الاستجابة (Server Gateway Switcher & Ping)](#511-مفتاح-التبديل-الذكي-بين-الخوادم-واختبار-الاستجابة-server-gateway-switcher--ping)
+6. [بوابة الوكلاء المعتمدين (Agent Web Portal)](#6-بوابة-الوكلاء-المعتمدين-agent-web-portal)
+7. [لوحة تحكم الإدارة والرقابة والمطابقة (Admin Control Center)](#7-لوحة-تحكم-الإدارة-والرقابة-والمطابقة-admin-control-center)
+8. [مخططات التسلسل للعمليات المالية الحساسة (Financial Sequence Diagrams)](#8-مخططات-التسلسل-للعمليات-المالية-الحساسة-financial-sequence-diagrams)
+9. [التوثيق المرجعي الكامل لواجهات الـ REST API](#9-التوثيق-المرجعي-الكامل-لواجهات-الـ-rest-api)
+10. [الهيكلية التفصيلية للملفات والأكواد (Project Directory Anatomy)](#10-الهيكلية-التفصيلية-للملفات-والأكواد-project-directory-anatomy)
+11. [دليل الإعداد والتشغيل المحلي والنشر السحابي (Full-Stack Setup & Deployment Guide)](#11-دليل-الإعداد-والتشغيل-المحلي-والنشر-السحابي-full-stack-setup--deployment-guide)
+12. [بيانات الحسابات التجريبية للاختبار (Test & Demo Credentials)](#12-بيانات-الحسابات-التجريبية-للاختبار-test--demo-credentials)
+13. [دليل حل المشاكل والأسئلة الشائعة (Troubleshooting & FAQs)](#13-دليل-حل-المشاكل-والأسئلة-الشائعة-troubleshooting--faqs)
 
 ---
 
-## 🏗️ 2. المعمارية الهندسية والمخططات (System Architecture)
+## 🌟 1. نظرة عامة على المنظومة والهوية المصرفية
+
+**وافي باي (Wafi Pay)** هي منظومة مصرفية رقمية شاملة من فئة **Core Banking & Digital Wallet** صُممت وفق أعلى المعايير الهندسية المصرفية. تجمع المنظومة بين:
+1. **محفظة المستخدم الذكية (Mobile Banking Application):** تطبيق هاتف فائق الأمان مبني بـ React Native و TypeScript يوفر تجربة مصرفية سلسة للأفراد.
+2. **بوابة الوكلاء المعتمدين (Agent Web Portal):** واجهة ويب سريعة وخفيفة مخصصة لمراكز الصرافة والوكلاء لتنفيذ عمليات الإيداع، السحب النقدي، وصرف الحوالات.
+3. **لوحة الإدارة والرقابة المركزية (Admin Executive Dashboard):** لوحة تحكم متكاملة للمشرفين لمراقبة الحركات المالية، اعتماد الحسابات، ضبط هوامش الربح وأسعار الصرف، والتدخل الرقابي المباشر.
+4. **محرك المعالجة الخلفي (Core Banking Engine):** نظام خلفي مبني بإطار عمل **Laravel 11**، يوفر واجهات برمجة تطبيقات مشفرة بـ **JWT**، ويدير الحركات المالية بتوافق تام مع معايير **ACID Compliance**، مع ربط دائم بقواعد بيانات سحابية متقدمة (**PostgreSQL**) وذاكرة مؤقتة فائقة السرعة (**Redis**) مخصصة لرموز الأمان المؤقتة (OTP).
+
+---
+
+## 🏗️ 2. المعمارية الهندسية الشاملة (Full-Stack Architecture)
+
+تعتمد المنظومة على مبدأ الفصل المحكم للمسؤوليات (**Separation of Concerns**) مع حماية طبقات الاتصال والبيانات:
 
 ```mermaid
-graph TD
-    subgraph Clients["طبقة الواجهات والعملاء (Frontends)"]
-        Mobile["📱 تطبيق الهاتف الذكي (Wafi Pay Mobile)<br/>React Native 0.81 | Expo SDK 54 | TypeScript"]
-        AgentWeb["🏪 بوابة الوكلاء (Agent Web Portal)<br/>Laravel 11 Blade | Tailwind CSS | Responsive"]
-        AdminWeb["⚙️ لوحة القيادة الإدارية (Admin Console)<br/>Laravel 11 Blade | Tailwind CSS | Audit Trail"]
+graph TB
+    subgraph Clients["1. طبقة الواجهات والعملاء (Frontends)"]
+        UserApp["📱 تطبيق وافي باي للموبايل<br/>React Native 0.81 | Expo SDK 54 | TypeScript<br/>(Biometrics, Audio, Push, LTR OTP)"]
+        AgentWeb["🏪 بوابة الوكلاء المعتمدين<br/>Laravel 11 Blade + Tailwind CSS<br/>(Cash-In, Two-Step Cash-Out, Remittance Payout)"]
+        AdminWeb["⚙️ لوحة الإدارة والرقابة المركزية<br/>Laravel 11 Blade + Tailwind CSS<br/>(User Approval, Adjustments, Ledger Audit)"]
     end
 
-    subgraph Gateway["بوابات الاتصال والمصادقة (API & Auth Gateway)"]
-        JWTAuth["🔑 JWT Auth Guard<br/>Bearer Tokens for Mobile"]
-        SessionAuth["🛡️ Web Session & RoleCheck Guard<br/>Admin & Agent Portals"]
-        Cors["🌐 CORS & Rate Limiting"]
+    subgraph SecurityGateway["2. بوابات الأمان والمصادقة (API Gateway & Guards)"]
+        JwtGuard["🔑 JWT Authentication Guard<br/>Bearer Tokens for Mobile APIs"]
+        StatusGuard["🚦 CheckUserStatus Middleware<br/>Blocks pending & suspended accounts"]
+        WebSessionGuard["🛡️ Web Session & RoleCheck Guard<br/>Role-based routing for Agent & Admin"]
+        RateLimiter["⏱️ Rate Limiting & Anti-Brute-Force"]
     end
 
-    subgraph BackendCore["الخلفية البرمجية والمحركات (Laravel 11 Core)"]
-        AuthController["AuthController & Verification"]
-        WalletEngine["WalletController & ACID Engine"]
-        AgentController["AgentApiController & AgentWebController"]
-        AdminController["AdminApiController & AdminWebController"]
-        FeeService["FeeService (Commissions & Pricing)"]
-        OtpService["OtpService (5-Min Token Generator)"]
-        PushService["PushNotificationService (Expo Cloud Push)"]
-        AudioEngine["Signature Audio Engine (Sounds & Haptics)"]
+    subgraph CoreEngine["3. نواة المنظومة والخدمات الخلفية (Laravel 11 Core Engine)"]
+        AuthService["AuthController<br/>(Dual Login, Register, Email OTP)"]
+        WalletEngine["WalletController & ACID Engine<br/>(DB::transaction(), DB Row Locks)"]
+        FeeEngine["FeeService<br/>(Tiered Fees, Agent Commissions, Spreads)"]
+        OtpEngine["OtpService<br/>(Redis 5-min TTL, Single-Use Invalidation)"]
+        PushEngine["PushNotificationService<br/>(Expo Cloud Push & Local Channels)"]
+        SoundEngine["Signature Audio Engine<br/>(Cash Sounds & Banking Bells)"]
     end
 
-    subgraph DataLayer["طبقة التخزين والبيانات (Persistence & Cache)"]
-        Postgres["🗄️ PostgreSQL Database (Neon Cloud / Local)<br/>UUIDs, Ledger, Transactions, Users"]
-        RedisStore["⚡ Redis / Database Cache<br/>Temporary OTP Storage (TTL: 300s)"]
+    subgraph DataStorage["4. طبقة قواعد البيانات والتخزين (Persistence Layer)"]
+        PostgresDB[("🗄️ PostgreSQL Cloud DB (Neon / Local)<br/>UUIDs, Ledger, Users, Remittances, Rates")]
+        RedisCache[("⚡ Redis / Database Cache Cluster<br/>5-Minute OTP Store, Rate Limit Keys")]
     end
 
-    Mobile -->|HTTPS / REST API (JWT)| JWTAuth
-    AgentWeb -->|HTTPS / Session| SessionAuth
-    AdminWeb -->|HTTPS / Session| SessionAuth
+    UserApp -->|REST API over HTTPS + JWT| JwtGuard
+    JwtGuard --> StatusGuard
+    StatusGuard --> CoreEngine
 
-    JWTAuth --> BackendCore
-    SessionAuth --> BackendCore
+    AgentWeb -->|Session Auth over HTTPS| WebSessionGuard
+    AdminWeb -->|Session Auth over HTTPS| WebSessionGuard
+    WebSessionGuard --> CoreEngine
 
-    BackendCore --> Postgres
-    OtpService --> RedisStore
-    PushService -->|Push Notifications| Mobile
+    CoreEngine --> PostgresDB
+    OtpEngine --> RedisCache
+    PushEngine -.->|Expo Push Protocol| UserApp
 ```
 
 ---
 
-## 👥 3. أطراف المنظومة والصلاحيات (Actors & Roles Matrix)
+## 👥 3. أطراف النظام والصلاحيات ودورة حياة الحسابات
 
-| الطرف (Actor) | واجهة الاستخدام | الصلاحيات والمسؤوليات المصرفية | حالة الحساب الافتراضية |
-| :--- | :--- | :--- | :--- |
-| **المستخدم العادي<br/>(End-User)** | تطبيق الموبايل<br/>`React Native` | • التسجيل بالهاتف والبريد مع تأكيد الـ OTP.<br/>• الاستعلام عن الأرصدة المتعددة (YER, SAR, USD, EUR).<br/>• التحويل المالي الفوري (P2P) برقم الهاتف.<br/>• إرسال الحوالات النقدية واستردادها.<br/>• السحب النقدي عبر كود الـ OTP المؤقت.<br/>• المصارفة الفورية وتبديل العملات.<br/>• كشف الحساب التفاعلي، التصفية، ومشاركة السندات. | `pending`<br/>(يتطلب موافقة الإدارة) |
-| **الوكيل المعتمد<br/>(Agent)** | بوابة الويب للوكلاء<br/>`/agent` | • الإيداع المباشر في حساب العميل نقداً بالبحث برقم الهاتف.<br/>• السحب النقدي بخطوتين عبر كود OTP العميل مع احتساب عمولة الوكيل.<br/>• صرف الحوالات النقدية لغير المشتركين بعد مطابقة الرمز السري.<br/>• مراقبة الأرصدة، الصناديق النقدية، وتقارير العمولات. | `active`<br/>(ينشئه المشرف) |
-| **مدير النظام<br/>(Admin)** | لوحة تحكم الإدارة<br/>`/admin` | • لوحة القيادة والمؤشرات الإحصائية العامة.<br/>• اعتماد الحسابات المعلقة (`pending ➔ active`) أو تعليقها (`suspended`).<br/>• إنشاء وإدارة شبكة الوكلاء وضبط أرصدتهم وعمولاتهم.<br/>• التسويات والتغذية المالية المباشرة (Credit/Debit) مع تدوين السبب.<br/>• إدارة أسعار صرف العملات وهوامش الرسوم.<br/>• إلغاء الحوالات المعلقة وإرجاع الأموال لأصحابها.<br/>• إرسال الإشعارات الجماعية والفردية. | `super_admin` / `admin` |
+تنقسم الصلاحيات في المنظومة إلى 3 أطراف أساسية:
+
+### أ. المستخدم العادي (End-User — Mobile App):
+1. **دورة التسجيل والاعتماد:**
+   - يسجل المستخدم باستخدام الاسم الرباعي، رقم الهاتف، والبريد الإلكتروني.
+   - يتلقى رمز تحقق OTP على بريده الإلكتروني لتأكيد ملكية البريد.
+   - يدخل الحساب تلقائياً في حالة **معلق (`pending`)**.
+   - **الواجهة المقيدة (Restricted Dashboard):** يستطيع المستخدم استكشاف واجهة التطبيق والعملات، ولكن يظهر شريط تنبيهي كهرماني يوضح أن الحساب قيد المراجعة، ويتم تعطيل العمليات المالية برسالة إرشادية حتى موافقة الإدارة.
+   - فور موافقة المشرف في لوحة التحكم، يتحول الحساب إلى **نشط (`active`)** وتُفتح كافة العمليات المالية فورياً دون الحاجة لإعادة تسجيل الدخول.
+2. **العمليات المصرفية المتاحة:**
+   - إدارة 4 محافظ فرعية متزامنة (YER، SAR، USD، EUR).
+   - التحويل المالي الفوري برقم الهاتف (P2P).
+   - إصدار الحوالات النقدية للأشخاص غير المشتركين واستردادها.
+   - طلب السحب النقدي عبر الوكيل واستلام كود الـ OTP.
+   - المصارفة وتبديل العملات بأسعار الصرف الحية.
+   - تتبع سجل العمليات التفاعلي وتحميل ومشاركة السندات الرقمية الرسمية.
+
+### ب. الوكيل المعتمد (Agent — Web Portal):
+1. يمتلك حساباً منشأً ومعتمداً من قبل إدارة النظام برقم هاتف وكلمة مرور مشفرة.
+2. يمتلك بوابة ويب خاصة به متوافقة مع أجهزة الكمبيوتر والهواتف المحمولة والأجهزة اللوحية (`/agent`).
+3. **الإيداع النقدي (Cash-In):** تغذية رصيد العميل نقداً بالبحث التلقائي برقم الهاتف واختيار العملة مع كشف فوري للاسم وإصدار سند إيداع فوري.
+4. **السحب النقدي (Two-Step Cash-Out with OTP):**
+   - الخطوة الأولى: إدخال هاتف العميل والمبلغ المطلوب والعملة، ويقوم النظام بفحص الرصيد والرسوم وتوليد كود تحقق مؤقت (OTP) وحفظه في Redis وإرساله للعميل.
+   - الخطوة الثانية: تزويد العميل للوكيل برمز التحقق، ويقوم الوكيل بإدخاله لتأكيد السحب؛ يتم الخصم من العميل وإيداع عمولة الوكيل في حسابه فورياً داخل المعاملة المالية.
+5. **صرف الحوالات الكاش (Cash Remittance Payout):** استعلام وصرف الحوالات النقدية للأفراد غير المسجلين بعد مطابقة الكود السري ورقم الحوالة وهوية المستلم.
+6. مراقبة كشف الحركات اليومية وإجمالي العمولات المكتسبة.
+
+### ج. مدير النظام والمشرف (Admin — Web Console):
+1. الوصول إلى لوحة القيادة الرقابية الشاملة (`/admin`).
+2. **إدارة دورة حياة الحسابات:** مراجعة طلبات التسجيل المعلقة (`pending`) واعتمادها (`active`) أو رفضها (`rejected`) أو تجميد حسابات نشطة لأسباب أمنية (`suspended`).
+3. **إدارة شبكة الوكلاء:** إضافة وكلاء جدد، تعيين أرصدتهم الافتتاحية، وتحديث حالتهم.
+4. **التسويات والتدخل المحاسبي المباشر (`Balance Adjustment`):** تغذية رصيد (`credit`) أو خصم مباشر (`debit`) مع تدوين السبب الإلزامي وخضوع الحركة للتدقيق الرقابي.
+5. **إدارة أسعار الصرف وهوامش الرسوم:** ضبط وتحديث أسعار تحويل العملات الحية وهوامش الرسوم المئوية والحدود الدنيا والقصوى.
+6. **الرقابة الشاملة على الحوالات:** استعراض جميع الحوالات في المنظومة، وإلغاء أي حوالة معلقة وإعادة المبلغ لمحفظة المرسل.
+7. **مركز الإشعارات:** بث إشعارات عامة لكافة المستخدمين أو إرسال إشعار موجه لعميل أو وكيل بعينه.
 
 ---
 
-## 🗄️ 4. مخطط قاعدة البيانات ودفتر الأستاذ (Database Schema & Ledger)
+## 🗄️ 4. مخطط قاعدة البيانات وميثاق دفتر الأستاذ (Database Schema & Ledger)
 
-تم بناء قاعدة البيانات بالاعتماد على **UUIDv4** لجميع المفاتيح الأساسية لتعزيز الأمان والسرية المصرفية:
+تستخدم المنظومة معمارية الـ **UUIDv4** لجميع المعرفات الأساسية لضمان عدم إمكانية تخمين المعرفات المتسلسلة وحماية خصوصية المعاملات المصرفية.
+
+```sql
+-- 1. جدول المستخدمين الأساسي (Users Table)
+CREATE TABLE users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    full_name VARCHAR(255) NOT NULL,
+    phone VARCHAR(20) UNIQUE NOT NULL,
+    email VARCHAR(255) NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    balances JSONB NOT NULL DEFAULT '{"YER": 0, "SAR": 0, "USD": 0, "EUR": 0}',
+    status VARCHAR(20) NOT NULL DEFAULT 'pending', -- pending, active, suspended, rejected
+    push_token VARCHAR(255) NULL,
+    email_verified_at TIMESTAMP NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. جدول الوكلاء المعتمدين (Agents Table)
+CREATE TABLE agents (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    full_name VARCHAR(255) NOT NULL,
+    phone VARCHAR(20) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    balance JSONB NOT NULL DEFAULT '{"YER": 0, "SAR": 0, "USD": 0, "EUR": 0}',
+    status VARCHAR(20) NOT NULL DEFAULT 'active', -- active, suspended
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. جدول مدراء النظام (Admins Table)
+CREATE TABLE admins (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    username VARCHAR(100) UNIQUE NOT NULL,
+    password_hash VARCHAR(255) NOT NULL,
+    role VARCHAR(20) NOT NULL DEFAULT 'admin', -- super_admin, admin
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. دفتر الأستاذ العام وسجل الحركات المالية (Transactions Ledger)
+CREATE TABLE transactions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    agent_id UUID NULL REFERENCES agents(id) ON DELETE SET NULL,
+    admin_id UUID NULL REFERENCES admins(id) ON DELETE SET NULL,
+    type VARCHAR(30) NOT NULL, -- deposit, withdraw, transfer, exchange, adjustment
+    amount DECIMAL(18, 2) NOT NULL,
+    currency VARCHAR(5) NOT NULL, -- YER, SAR, USD, EUR
+    fee DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    status VARCHAR(20) NOT NULL DEFAULT 'completed', -- completed, pending, failed, reversed
+    description TEXT NOT NULL,
+    metadata JSONB NULL, -- Details about counterparty, rates, etc.
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 5. جدول الحوالات النقدية لغير المشتركين (Remittances Table)
+CREATE TABLE remittances (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sender_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    recipient_name VARCHAR(255) NOT NULL,
+    recipient_phone VARCHAR(20) NOT NULL,
+    remittance_code VARCHAR(50) UNIQUE NOT NULL, -- e.g. REM-XXXXXXXX
+    pin_code VARCHAR(255) NOT NULL, -- Secret verification PIN
+    amount DECIMAL(18, 2) NOT NULL,
+    currency VARCHAR(5) NOT NULL,
+    fee DECIMAL(18, 2) NOT NULL DEFAULT 0.00,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending', -- pending, paid, cancelled
+    paid_at TIMESTAMP NULL,
+    paid_by_agent_id UUID NULL REFERENCES agents(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 6. جدول الإشعارات والتنبيهات المصرفية (Notifications Table)
+CREATE TABLE notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    recipient_id UUID NOT NULL,
+    recipient_type VARCHAR(20) NOT NULL DEFAULT 'user', -- user, agent
+    title VARCHAR(255) NOT NULL,
+    message TEXT NOT NULL,
+    type VARCHAR(30) NOT NULL DEFAULT 'message', -- transaction, alert, otp, message
+    is_read BOOLEAN NOT NULL DEFAULT FALSE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 7. جدول أسعار صرف العملات والرسوم (Exchange Rates Table)
+CREATE TABLE exchange_rates (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    from_currency VARCHAR(5) NOT NULL,
+    to_currency VARCHAR(5) NOT NULL,
+    rate DECIMAL(18, 6) NOT NULL,
+    fee_percent DECIMAL(5, 2) NOT NULL DEFAULT 0.00,
+    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+---
+
+## ⚡ 5. الميزات والخدمات المصرفية بالتفصيل الدقيق (Feature-by-Feature Deep Dive)
+
+### 5.1 الأمان المصرفي وقفل التطبيق البيومتري (Biometrics & App Lock)
+* **المكون المسؤول:** [`AppLockOverlay.tsx`](file:///d:/wallet-app/src/components/common/AppLockOverlay.tsx) و [`biometricService.ts`](file:///d:/wallet-app/src/services/biometricService.ts).
+* **آلية العمل الهندسية:**
+  - التطبيق يستمع لحالة دورة الحياة عبر `AppState.addEventListener`.
+  - بمجرد انتقال التطبيق إلى الخلفية (`background` أو `inactive`) وعودته إلى الواجهة (`active`)، يتم تفعيل `isLocked = true` فورياً.
+  - تظهر شاشة أمان بنكية تغطي الشاشة بالكامل وتمنع أي تفاعل حتى إتمام التحقق.
+  - يستدعي التطبيق مستشعر بصمة الإصبع عبر `expo-local-authentication`. في حال نجاح البصمة يتم فتح التطبيق فورياً.
+  - يتاح للعميل خيار بديل لإدخال كلمة المرور، أو زر "تبديل الحساب" لتسجيل الخروج بأمان.
+* **تفويض العمليات بالبصمة:**
+  - داخل [`OperationsModal.tsx`](file:///d:/wallet-app/src/components/modals/OperationsModal.tsx)، قبل إرسال طلب التحويل أو الحوالة أو المصارفة إلى السيرفر، يتم استدعاء البصمة لتفويض المبلغ والعملة والمستلم.
+
+---
+
+### 5.2 التسجيل والدخول المزدوج وتأكيد البريد الإلكتروني (Dual Auth & Email OTP)
+* **المكون المسؤول:** [`AuthScreen.tsx`](file:///d:/wallet-app/src/screens/AuthScreen.tsx) و [`EmailOtpVerificationModal.tsx`](file:///d:/wallet-app/src/components/modals/EmailOtpVerificationModal.tsx).
+* **تسجيل الدخول المزدوج (Dual Login):**
+  - يقبل حقل الإدخال **رقم الهاتف** (مثل `777123456`) أو **البريد الإلكتروني** (مثل `user@wafipay.com`).
+  - يتعرف التطبيق برمجياً على المدخل؛ فإذا احتوى على `@` يحول لوحة المفاتيح إلى نمط الإيميل وأيقونة البريد، وإذا كان رقماً يحولها إلى لوحة أرقام الهاتف.
+* **التحقق من البريد الإلكتروني بالـ OTP:**
+  - عند إنشاء حساب جديد، يُرسل السيرفر رمز تحقق مكوناً من 6 أرقام إلى بريد المستخدم.
+  - تفتح نافذة تأكيد البريد المكونة من 6 خانات PIN مستقلة تدعم اللصق المباشر والانتقال التلقائي، مع عداد تنازلي (60 ثانية) لإعادة الإرسال.
+
+---
+
+### 5.3 الحسابات متعددة العملات والمصارفة الحية (Multi-Currency Vaults & Exchange)
+* **العملات المدعومة:**
+  1. 🇾🇪 **الريال اليمني (YER)** — العملة الأساسية.
+  2. 🇸🇦 **الريال السعودي (SAR)**.
+  3. 🇺🇸 **الدولار الأمريكي (USD)**.
+  4. 🇪🇺 **اليورو (EUR)**.
+* **إدارة البطاقات والأرصدة:**
+  - كاروسيل بطاقات بنكية أفقي فاخر في الشاشة الرئيسية ([`CurrencyCardsCarousel.tsx`](file:///d:/wallet-app/src/components/home/CurrencyCardsCarousel.tsx)).
+  - زر إخفاء وإظهار الأرصدة (Eye Toggle) لحماية الخصوصية في الأماكن العامة.
+* **محرك المصارفة الفوري:**
+  - عند كتابة المبلغ وتحديد عملة المصدر والهدف، يستدعي التطبيق `/api/wallet/exchange/preview` لحساب الناتج اللحظي بدقة وفق جدول أسعار الصرف ونسبة العمولة.
+  - عند التأكيد، تُنفذ المعاملة داخل `DB::transaction()`، ويتم خصم عملة البيع وإيداع عملة الشراء وإصدار سند مصارفة رسمي.
+
+---
+
+### 5.4 التحويل الفوري المباشر بين المشتركين (P2P Instant Transfer)
+* **المسار:** `POST /api/wallet/transfer`.
+* **خطوات التنفيذ:**
+  1. يدخل العميل رقم هاتف المستلم والمبلغ والعملة والملاحظات.
+  2. يفحص النظام وجود المستلم، ويتحقق من كفاية رصيد المرسل في تلك العملة.
+  3. يتم قفل سجلي المستخدمين في قاعدة البيانات (`lockForUpdate`).
+  4. يتم خصم المبلغ من المرسل وإيداعه في محفظة المستلم.
+  5. يُسجل قيدين في دفتر الأستاذ، ويصل إشعار سحابي لحظي للمستلم، ويظهر سند التحويل الفوري للمرسل.
+
+---
+
+### 5.5 منظومة الحوالات النقدية لغير المشتركين (Cash Remittances Engine)
+* **الفكرة:** تمكين المشترك من إرسال أموال لأي شخص في أي محافظة أو مدينة ليس لديه حساب أو هاتف ذكي.
+* **دورة حياة الحوالة:**
+  1. يدخل المرسل الاسم الرباعي ورقم هاتف المستلم والمبلغ والعملة.
+  2. يخصم النظام المبلغ + رسوم الحوالة المحددة من رصيد المرسل.
+  3. يُولد النظام رقم حوالة فريد (**Remittance Code**) وكود سري مشفر (**PIN Code**).
+  4. يستلم المرسل سند الحوالة الإلكتروني، ويقوم بمشاركته عبر واتساب أو SMS مع المستلم.
+  5. يتوجه المستلم لأي وكيل معتمد لوافي باي، ويقوم الوكيل بالتحقق من الحوالة وصرف المبلغ نقداً.
+  6. **ميزة الاسترداد الفوري:** يستطيع المرسل في أي وقت (طالما أن الحوالة معلقة `pending`) الضغط على زر "إلغاء الحوالة" ليتم إرجاع المبلغ كاملاً مع الرسوم لمحفظته فورياً.
+
+---
+
+### 5.6 السحب والإيداع النقدي وشبكة الوكلاء (Cash-In & Two-Step Cash-Out with OTP)
+* **الإيداع (Cash-In):** يدخل العميل إلى مركز الوكيل ويسلمه المبلغ نقداً، يقوم الوكيل بإدخال هاتف العميل والمبلغ في بوابته، فتصل الأموال لمحفظة العميل بلحظة واحدة مع إشعار صوتي بنكي.
+* **السحب النقدي (Two-Step Cash-Out):**
+  - لا يمكن للوكيل خصم أي فلس من حساب العميل بمفرده.
+  - يطلب الوكيل عملية السحب فيرسل السيرفر كود OTP مكوناً من 6 أرقام لهاتف العميل ويبقى صالحاً لـ 5 دقائق فقط.
+  - يدخل الوكيل كود التحقق بعد أن يستلمه من العميل شفهياً، وفور التطابق يتم الخصم من العميل وإيداع عمولة الوكيل في حسابه فورياً.
+
+---
+
+### 5.7 نافذة الـ OTP المحصنة ضد كسر الأسطر وانعكاس الـ RTL
+* **المشكلة السابقة:** كانت أكواد الـ OTP تُعرض كنص واحد مع مسافات، مما يسبب كسر السطر في الشاشات وانقلاب الأرقام من اليمين لليسار بسبب لغة الجهاز العربية (مثل ظهور `134441` على شكل `4 4 4 3 1` ثم `1` بالسطر التالي).
+* **الحل الهندسي المنفذ في [`OtpWithdrawalModal.tsx`](file:///d:/wallet-app/src/components/modals/OtpWithdrawalModal.tsx):**
+  - تقسيم الكود إلى **6 بطاقات رقمية منفصلة (PIN Digit Cells)**.
+  - فرض اتجاه العرض LTR بشكل صارم (`flexDirection: "row"`, `direction: "ltr"`, `writingDirection: "ltr"`).
+  - لا يمكن لأي رقم أن ينفصل أو ينزل لسطر جديد مهما كان مقاس الشاشة أو لغة الجهاز.
+  - إمكانية الضغط على أي خانة أو على زر "نسخ الرمز كاملاً" للنسخ بلمسة واحدة مع اهتزاز لمسي وتحول الزر للون الأخضر.
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│                          users                           │
-├──────────────────────────────────────────────────────────┤
-│ id: UUID (PK)                                            │
-│ full_name: VARCHAR(255)                                  │
-│ phone: VARCHAR(20) [UNIQUE]                              │
-│ email: VARCHAR(255) [NULLABLE]                           │
-│ password_hash: VARCHAR(255)                              │
-│ balances: JSONB { "YER": 0, "SAR": 0, "USD": 0, "EUR": 0 }│
-│ status: ENUM ('pending', 'active', 'suspended', 'rejected')│
-│ push_token: VARCHAR(255) [NULLABLE]                      │
-│ email_verified_at: TIMESTAMP [NULLABLE]                  │
-└────────────────────────────┬─────────────────────────────┘
-                             │
-                             ├────────────────────────────────────────┐
-                             ▼                                        ▼
-┌──────────────────────────────────────────┐     ┌──────────────────────────────────────────┐
-│               transactions               │     │               remittances                │
-├──────────────────────────────────────────┤     ├──────────────────────────────────────────┤
-│ id: UUID (PK)                            │     │ id: UUID (PK)                            │
-│ user_id: UUID (FK -> users)              │     │ sender_id: UUID (FK -> users)            │
-│ agent_id: UUID (FK -> agents, NULLABLE)  │     │ recipient_name: VARCHAR(255)             │
-│ admin_id: UUID (FK -> admins, NULLABLE)  │     │ recipient_phone: VARCHAR(20)             │
-│ type: ENUM (deposit,withdraw,transfer...)│     │ remittance_code: VARCHAR(50) [UNIQUE]    │
-│ amount: DECIMAL(18, 2)                   │     │ pin_code: VARCHAR(10)                    │
-│ currency: VARCHAR(5)                     │     │ amount: DECIMAL(18, 2)                   │
-│ fee: DECIMAL(18, 2)                      │     │ currency: VARCHAR(5)                     │
-│ status: ENUM ('completed', 'pending'...) │     │ fee: DECIMAL(18, 2)                      │
-│ description: TEXT                        │     │ status: ENUM ('pending', 'paid', 'cancel')│
-│ metadata: JSONB [NULLABLE]               │     │ paid_at: TIMESTAMP [NULLABLE]            │
-└──────────────────────────────────────────┘     │ paid_by_agent_id: UUID (FK -> agents)    │
-                                                 └──────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────┐
+│             🔐 رمز التحقق للسحب النقدي (OTP)          │
+│                                                        │
+│             رمز التحقق المعتمد (PIN):                  │
+│       ┌───┐ ┌───┐ ┌───┐ ┌───┐ ┌───┐ ┌───┐             │
+│       │ 1 │ │ 3 │ │ 4 │ │ 4 │ │ 4 │ │ 1 │             │
+│       └───┘ └───┘ └───┘ └───┘ └───┘ └───┘             │
+│                                                        │
+│               [ 📋 نسخ الرمز كاملاً ]                  │
+│                                                        │
+│           ⏱️ صلاحية الرمز تنتهي خلال: 04:08            │
+└────────────────────────────────────────────────────────┘
 ```
 
-### الجداول المساندة في المنظومة:
-* **`agents`:** `id`, `full_name`, `phone` (unique), `password_hash`, `balance` (balances JSON), `status` (`active`, `suspended`).
-* **`admins`:** `id`, `username` (unique), `password_hash`, `role` (`super_admin`, `admin`).
-* **`notifications`:** `id`, `recipient_id`, `recipient_type` (`user`, `agent`), `title`, `message`, `type` (`transaction`, `alert`, `message`, `otp`), `is_read`.
-* **`exchange_rates`:** `id`, `from_currency`, `to_currency`, `rate`, `fee_percent`, `is_active`.
-* **`system_settings`:** `id`, `key` (unique), `value`, `description`.
+---
+
+### 5.8 دفتر الأستاذ والسندات الرقمية الرسمية (Ledger, Filters & Receipt Modal)
+* كشف حساب تفاعلي كامل داخل [`ActivityScreen.tsx`](file:///d:/wallet-app/src/screens/ActivityScreen.tsx).
+* دعم تصفية العمليات (الكل / المقبوضات الواردة Income / المدفوعات الصادرة Expense).
+* بحث فوري ذكي بالاسم أو الرقم المرجعي أو الملاحظات.
+* دعم التمرير اللانهائي (Pagination) لجلب الحركات القديمة تباعاً.
+* **سند رقمي تفاعلي رسمي ([`ReceiptModal.tsx`](file:///d:/wallet-app/src/components/modals/ReceiptModal.tsx)):** يتضمن الرقم المرجعي الفريد، اسم المرسل والمستلم، المبالغ، الرسوم، التاريخ والوقت، وحالة القيد، مع زر لمشاركة السند مباشرة عبر التطبيقات.
 
 ---
 
-## ⚡ 5. الميزات والخدمات المصرفية بالتفصيل (Core Features Breakdown)
-
-### أ. تطبيق العميل (Wafi Pay Mobile App)
-
-#### 1. الأمان المصرفي وقفل التطبيق البيومتري (Biometrics & App Lock)
-* **قفل الأمان الفوري (`AppLockOverlay`):** بمجرد مغادرة التطبيق أو استئنافه من الخلفية (`background ➔ active`)، يُقفل التطبيق وتظهر شاشة أمان بنكية فاخرة لحظر الوصول لحين مطابقة **بصمة الإصبع** أو إدخال كلمة المرور.
-* **تفويض العمليات بالبصمة (`OperationsModal`):** لا يتم تنفيذ أي تحويل، حوالة، أو مصارفة إلا بعد تمرير بصمة الإصبع عبر مستشعر الجهاز وتأكيد التفويض المالي.
-
-#### 2. الدخول المزدوج وتأكيد البريد الإلكتروني (Dual Login & Email OTP)
-* يدعم حقل الدخول كتابة **رقم الهاتف** أو **البريد الإلكتروني** بمرونة تامة.
-* واجهة تأكيد البريد الإلكتروني مكونة من 6 خانات PIN مستقلة مع انتقال تلقائي وعداد تنازلي ذكي وإعادة إرسال.
-* واجهة مقيدة للحسابات المعلقة توضح حالة المراجعة (`Pending Account Status`) وتمنع العمليات برسائل إرشادية.
-
-#### 3. نافذة كود السحب النقدي المحصنة (`OtpWithdrawalModal`)
-* عند طلب سحب كاش عبر الوكيل، تظهر نافذة منبثقة تفاعلية تعرض رمز التحقق المؤقت في **6 بطاقات رقمية منفصلة (PIN Cells)** ذات اتجاه إجباري من اليسار لليمين (`direction: "ltr"`).
-* **محصنة بالكامل ضد أخطاء كسر الأسطر** أو انقلاب الترتيب بالأجهزة ذات اللغة العربية.
-* عداد تنازلي دقيق لمهلة الصلاحية (5 دقائق) وزر نسخ مباشر بلمسة واحدة مع اهتزاز لمسي ورمز استجابة سريعة.
-
-#### 4. الحسابات متعددة العملات والمصارفة اللحظية (Multi-Currency Exchange)
-* دعم كامل لـ 4 عملات: **الريال اليمني (YER)**، **الريال السعودي (SAR)**، **الدولار الأمريكي (USD)**، و**اليورو (EUR)**.
-* إمكانية إخفاء وإظهار الأرصدة، واحتساب لحظي ودقيق لفروق أسعار الصرف بدون رسوم خفية.
-
-#### 5. التحويلات والحوالات النقدية لغير المشتركين (P2P & Cash Remittances)
-* **التحويل P2P:** تحويل فوري برقم الهاتف مع كشف تلقائي لاسم المستلم فورياً.
-* **الحوالة الكاش:** إصدار حوالة بالاسم الرباعي لأي شخص غير مشترك في المنظومة، وتوليد كود سري وسند رقمي، مع إمكانية إلغاء الحوالة واسترداد المبلغ فورياً طالما لم تُصرف.
-
-#### 6. المحرك الحسي والصوتي والأنميشن (Sound & Motion Engine)
-* رنين نقود وكاش واقعي عند نجاح العمليات واستلام الأموال (`success.wav`).
-* نقرة زجاجية رقيقة خاصة بالتنبيهات المصرفية (`notification.wav`).
-* نبضات هابتك تفاعلية متزامنة مع أزرار الإجراءات والشعار المتجهي الفيكتور (`AnimatedWalletSvg`).
+### 5.9 منظومة الإشعارات السحابية وشريط التنبيه اللحظي (Push Alerts & In-App Banner)
+* مزامنة الـ `Expo Push Token` تلقائياً فور تسجيل الدخول وحفظه في جدول `users`.
+* وصول التنبيهات حتى عند إغلاق التطبيق تماماً.
+* **شريط الإشعارات العلوي المنبثق ([`TopNotificationBanner.tsx`](file:///d:/wallet-app/src/components/common/TopNotificationBanner.tsx)):** ينزلق بنعومة من أعلى الشاشة فور ورود أي حركة مالية أو كود سحب كاش، مع إمكانية النقر عليه للانتقال للعملية أو إغلاقه بالسحب.
 
 ---
 
-### ب. بوابة الوكلاء المعتمدين (Agent Web Portal)
-* **بوابة ويب مستقلة (`/agent`):** مبنية بـ Laravel Blade و Tailwind CSS بواجهة فاتحة أنيقة وسريعة.
-* **الإيداع النقدي المباشر (Cash-In):** تغذية رصيد العميل نقداً بالبحث برقم الهاتف واختيار العملة مع كشف فوري للاسم وإصدار سند إيداع فوري.
-* **السحب النقدي بنظام الخطوتين (Two-Step Cash-Out with OTP):**
-  1. إدخال هاتف العميل والمبلغ والعملة.
-  2. فحص الرصيد والرسوم وتوليد كود التحقق وإرساله لهاتف العميل.
-  3. إدخال كود الـ OTP من قبل الوكيل وتأكيد الصرف مع إضافة عمولة الوكيل لمحفظته تلقائياً.
-* **صرف الحوالات الكاش (Cash Remittance Payout):** صرف الحوالات للأشخاص غير المشتركين بعد مطابقة كود الحوالة والكود السري وهوية المستلم.
-* **سجل الحركات والعمولات:** كشف تفصيلي بالأرباح والعمولات المكتسبة وتصدير السندات.
+### 5.10 المحرك الحسي والصوتي والرسومات الفيكتور (Sound, Haptic & Motion Engine)
+* **المحرك الصوتي المصرفي ([`soundService.ts`](file:///d:/wallet-app/src/services/soundService.ts)):**
+  - نغمة رنين الكاش والنقود المعدنية عند نجاح العمليات واستلام التحويلات (`assets/sounds/success.wav`).
+  - نقرة التنبيه الزجاجية الخفيفة الخاصة بالتطبيقات البنكية العالمية (`assets/sounds/notification.wav`).
+* **الاهتزازات الفيزيائية (Haptics):** اهتزاز خفيف مع الضغط على الأزرار والبطاقات، واهتزاز مزدوج مميز عند نجاح العمليات، واهتزاز تحذيري عند وجود أخطاء.
+* **الشعار المتجهي ثلاثي الأبعاد ([`AnimatedWalletSvg.tsx`](file:///d:/wallet-app/src/components/common/AnimatedWalletSvg.tsx)):** أنميشن طفو ونبض نيون سينمائي أثناء تحميل البيانات أو معالجة المعاملات المالية.
 
 ---
 
-### ج. لوحة تحكم الإدارة والرقابة (Admin Management Console)
-* **لوحة القيادة المركزية (`/admin`):** إحصائيات مالية حية، إجمالي السيولة عبر العملات الأربع، والطلبات المعلقة.
-* **إدارة دورة حياة الحسابات:** مراجعة طلبات التسجيل واعتمادها أو تجميدها ورفضها بنقرة زر واحدة.
-* **إدارة شبكة الوكلاء:** تسجيل الوكلاء وتعيين أرصدتهم الافتتاحية ومتابعة عملياتهم.
-* **التسويات والتدخل المحاسبي المباشر (`Balance Adjustment`):** تغذية رصيد أو خصم مباشر مع توثيق السبب الإلزامي لضمان الامتثال والرقابة المحاسبية.
-* **إدارة الصرف والرسوم:** تعديل أسعار الصرف الحية وهوامش الرسوم وتحديد العملات النشطة.
-* **الرقابة الشاملة على الحوالات وإلغائها:** تتبع مسار الحوالات وإلغاء المعلق منها وإرجاع المبالغ لحسابات المرسلين.
-* **مركز الإشعارات:** إرسال إشعارات جماعية لكافة المستخدمين أو إشعارات مخصصة لعميل أو وكيل بعينه.
+### 5.11 مفتاح التبديل الذكي بين الخوادم واختبار الاستجابة (Server Gateway Switcher & Ping)
+* **المكون المسؤول:** [`ServerSettingsModal.tsx`](file:///d:/wallet-app/src/components/modals/ServerSettingsModal.tsx) و [`api.ts`](file:///d:/wallet-app/src/services/api.ts).
+* يتيح للمطورين والمختبرين التبديل السريع بين بيئات العمل دون تعديل سطر كود واحد:
+  - 🌐 **السيرفر المحلي (LAN IP):** لاختبار التطبيق عبر شبكة الواي فاي المحلية.
+  - ☁️ **السيرفر السحابي (Cloud Production):** للاتصال المباشر بسيرفر Vercel و Neon PostgreSQL.
+  - 💻 **سيرفر التطوير المباشر (Localhost / 127.0.0.1):** لاختبار التطبيق على المتصفح (Web Preview).
+* **أداة الفحص الحي (Ping Test):** فحص سرعة استجابة السيرفر وعرض مؤشر الاتصال بالألوان (أخضر / أحمر) قبل حفظ الإعدادات.
 
 ---
 
-## 🔄 6. دورات العمليات المالية الحساسة (Financial Sequence Flows)
+## 🏪 6. بوابة الوكلاء المعتمدين (Agent Web Portal)
+
+* **الرابط المباشر:** `/agent/login`
+* **المميزات والوظائف البرمجية:**
+  1. **لوحة المعلومات (Dashboard):** عرض رصيد صندوق الوكيل، إجمالي المبالغ المودعة والمصروفة، والعمولات اليومية.
+  2. **شاشة الإيداع النقدي للعملاء (`/agent/deposit`):** حقل بحث مباشر برقم الهاتف مع كشف الاسم عبر الـ AJAX، وتحديد عملة الإيداع والمبلغ والملاحظات، وطباعة السند فورياً.
+  3. **شاشة السحب النقدي بنظام الخطوتين (`/agent/withdraw`):**
+     - طلب السحب وإدخال البيانات ➔ توليد الـ OTP.
+     - الانتقال لشاشة التأكيد (`/agent/withdraw/confirm`) لإدخال رمز العميل ومطابقته.
+  4. **شاشة صرف الحوالات النقدية (`/agent/remittance-payout`):** استعلام برقم الحوالة، مطابقة الكود السري، وصرف المبلغ نقداً وتقييد عمولة الوكيل.
+  5. **كشف الحركات وسجل الإشعارات:** متابعة كافة العمليات الصادرة والواردة لحظياً.
+
+---
+
+## ⚙️ 7. لوحة تحكم الإدارة والرقابة والمطابقة (Admin Control Center)
+
+* **الرابط المباشر:** `/admin/login`
+* **المميزات والوظائف البرمجية:**
+  1. **لوحة القيادة والمؤشرات الحيوية (`/admin/dashboard`):** إجمالي المستخدمين، عدد الحسابات المعلقة، إجمالي السيولة عبر العملات الأربع، والرسوم المحصلة.
+  2. **إدارة المستخدمين (`/admin/users`):** قائمة العملاء مع خيارات الفحص الكامل، الاعتماد (`approve`)، الرفض (`reject`)، أو التجميد (`suspend`).
+  3. **إدارة شبكة الوكلاء (`/admin/agents`):** تسجيل وكيل جديد برقم هاتف فريد، ضبط رصيد البداية، وتفعيل أو إيقاف الوكلاء.
+  4. **التسويات والتدخل المالي المباشر (`/admin/balance-adjustment`):**
+     - تغذية رصيد عميل أو وكيل (+) أو خصم مباشر (-).
+     - تسجيل سبب العملية الإلزامي وإصدار إشعار فوري للطرف المتأثر وتوثيق الحركة في دفتر الأستاذ للتدقيق.
+  5. **إدارة ومراقبة الحوالات (`/admin/remittances`):** مراقبة كافة الحوالات، مع إمكانية إلغاء الحوالات المعلقة غير المطالب بها وإرجاعها لحساب العميل.
+  6. **إدارة أسعار الصرف والرسوم (`/admin/settings`):** إضافة أزواج عملات جديدة، تحديث أسعار الصرف الحية، وتعديل نسب العمولات وهوامش الربح.
+  7. **مركز الإشعارات والبث العام (`/admin/notifications`):** إرسال تنبيهات عامة أو مخصصة.
+
+---
+
+## 🔄 8. مخططات التسلسل للعمليات المالية الحساسة (Financial Sequence Diagrams)
 
 ### أ. دورة السحب النقدي بالـ OTP بخطوتين (Two-Step Cash-Out):
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Customer as العميل (Mobile App)
-    actor Agent as الوكيل (Agent Portal)
-    participant Backend as السيرفر (Laravel 11)
-    participant Redis as التخزين المؤقت (Redis)
+    actor Customer as العميل (تطبيق وافي)
+    actor Agent as الوكيل (بوابة الوكلاء)
+    participant Backend as خادم المنظومة (Laravel 11)
+    participant Redis as الذاكرة المؤقتة (Redis Cache)
     participant DB as قاعدة البيانات (PostgreSQL)
 
-    Agent->>Backend: 1. طلب سحب نقدي (هاتف العميل + المبلغ + العملة)
+    Agent->>Backend: 1. إرسال طلب سحب (هاتف العميل + المبلغ + العملة)
     Backend->>DB: فحص حالة الحساب والرصيد الكافي (المبلغ + الرسوم)
     Backend->>Backend: احتساب الرسوم وعمولة الوكيل (FeeService)
-    Backend->>Redis: توليد وحفظ كود OTP مكون من 6 أرقام (صلاحية 5 دقائق)
-    Backend-->>Customer: إشعار فوري + فتح نافذة الـ OTP مع عداد 5 دقائق
+    Backend->>Redis: حفظ كود OTP مؤقت لمدة 300 ثانية (5 دقائق)
+    Backend-->>Customer: إشعار فوري + فتح نافذة الـ OTP (6 خانات LTR)
     Backend-->>Agent: عرض شاشة إدخال رمز التحقق OTP (الخطوة 2)
     Customer->>Agent: تزويد الوكيل برمز التحقق شفهياً
-    Agent->>Backend: إدخال رمز الـ OTP للتأكيد
-    Backend->>Redis: مطابقة الرمز والتحقق من الصلاحية
-    critical تنفيذ الحركة المالية (ACID Transaction)
+    Agent->>Backend: إدخال رمز الـ OTP والضغط على تأكيد السحب
+    Backend->>Redis: التحقق من صحة وصلاحية الرمز
+    critical تنفيذ المعاملة المالية (ACID Transaction)
         Backend->>DB: خصم (المبلغ + الرسوم) من رصيد العميل
-        Backend->>DB: إضافة عمولة الوكيل لحساب الوكيل
-        Backend->>DB: تسجيل قيدين في دفتر الأستاذ (transactions)
-        Backend->>Redis: إتلاف كود الـ OTP فورياً لمنع إعادة الاستخدام
+        Backend->>DB: إضافة عمولة الوكيل لرصيد الوكيل
+        Backend->>DB: تسجيل قيدين في دفتر الأستاذ العام (transactions)
+        Backend->>Redis: إتلاف كود الـ OTP فورياً لمنع تكرار الاستخدام
     end
-    Backend-->>Agent: نجاح العملية + سند الصرف
-    Backend-->>Customer: إشعار نجاح العملية وسند الصرف الرقمي
-```
-
-### ب. دورة الحوالة النقدية لغير المشتركين (Cash Remittance Flow):
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Sender as المرسل (تطبيق وافي)
-    participant Backend as السيرفر (Laravel 11)
-    participant DB as قاعدة البيانات (PostgreSQL)
-    actor Recipient as المستلم غير المشترك
-    actor Agent as الوكيل المعتمد
-
-    Sender->>Backend: إرسال حوالة (الاسم الرباعي + الهاتف + المبلغ + العملة)
-    critical قيد الحوالة (ACID Transaction)
-        Backend->>DB: خصم (المبلغ + الرسوم) من محفظة المرسل
-        Backend->>DB: توليد كود الحوالة + الكود السري (PIN) وحفظها بحالة pending
-    end
-    Backend-->>Sender: سند الحوالة الرقمي القابل للمشاركة (الكود ورقم الحوالة)
-    Sender->>Recipient: إرسال بيانات الحوالة والكود السري للمستلم
-    Recipient->>Agent: التوجه للوكيل وتقديم الكود السري والهوية
-    Agent->>Backend: إدخال كود الحوالة والكود السري في بوابة الوكلاء
-    Backend->>DB: مطابقة البيانات والتحقق من أن الحوالة pending
-    critical صرف الحوالة نقداً
-        Backend->>DB: تحديث حالة الحوالة إلى paid
-        Backend->>DB: إضافة عمولة الوكيل لحساب الوكيل
-    end
-    Backend-->>Agent: تأكيد العملية وصرف المبلغ نقداً للمستلم
-    Backend-->>Sender: إشعار بصرف الحوالة للمستلم
+    Backend-->>Agent: نجاح العملية وعرض سند الصرف
+    Backend-->>Customer: إشعار سحابي فوري وسند الصرف الرقمي
 ```
 
 ---
 
-## 🛡️ 7. الأمان والحماية ومكافحة الاحتيال (Security & Fraud Prevention)
+## 📡 9. التوثيق المرجعي الكامل لواجهات الـ REST API
 
-1. **معيار ACID المالي الصارم:**
-   * حظر استخدام الأكواد بدون معاملات. يتم تغليف جميع التحديثات للأرصدة داخل `DB::transaction()` لضمان التراجع الكامل في حال حدوث أي خطأ شبكي أو تعارض.
-2. **قفل التطبيق البيومتري التلقائي (Biometric App-Lock Overlay):**
-   * الاستماع لحالة التطبيق `AppState`؛ وعند الانتقال للخلفية يتم قفل الواجهة فورياً لمنع المتطفلين من الاطلاع على الرصيد أو استغلال الهاتف في حال تركه مفتوحاً.
-3. **تفويض العمليات المالية الحساسة بالبصمة:**
-   * تأكيد التحويل المالي أو السحب أو المصارفة يتطلب التحقق بالبصمة قبل إرسال طلب الـ API.
-4. **تشفير JWT وإدارة الجلسات الآمنة:**
-   * الـ APIs مؤمنة عبر JWT مع التحقق الصارم من حالة الحساب (`CheckUserStatus Middleware`) لحظر أي حساب معلق أو مجمد تلقائياً.
-5. **حصانة رموز الـ OTP ضد الهندسة الاجتماعية وتكرار الصرف:**
-   * مدة صلاحية دقيقة ومحددة بـ 5 دقائق.
-   * إتلاف الرمز فور استخدامه أول مرة ومنع أي محاولة تخمين عبر Rate Limiting.
-   * تصميم خانات الـ PIN المستقلة لمنع التباس وقراءة الأرقام المقلوبة.
-6. **مفاتيح التشفير والحماية:**
-   * كلمات المرور مشفرة عبر خوارزمية `Bcrypt`، مع تطبيق معايير `CORS` الصارمة على نقاط الاتصال.
-
----
-
-## 📡 8. مرجع نقاط الاتصال البرمجية (REST API Endpoints Reference)
-
-تلتزم جميع استجابات الـ API بصيغة JSON الموحدة:
+تلتزم جميع استجابات الـ API بالصيغة الموحدة:
 ```json
 {
   "success": true,
-  "message": "نص الرسالة التوضيحية",
+  "message": "تمت العملية بنجاح",
   "data": {}
 }
 ```
 
-### 1. المصادقة والتحقق (Authentication APIs)
-| الطريقة | المسار (Endpoint) | التوثيق | الوصف |
-| :---: | :--- | :---: | :--- |
-| `POST` | `/api/auth/register` | عام | تسجيل حساب عميل جديد (الحالة الافتراضية: `pending`) |
-| `POST` | `/api/auth/login` | عام | تسجيل الدخول المزدوج برقم الهاتف أو الإيميل مع كلمة المرور |
-| `POST` | `/api/auth/verify-email-otp` | عام | التحقق من كود البريد وتفعيل الحساب وإصدار التوكن |
-| `POST` | `/api/auth/resend-email-otp` | عام | إعادة إرسال كود تحقق البريد الإلكتروني |
-| `GET` | `/api/auth/profile` | JWT | جلب بيانات الملف الشخصي وحالة الحساب الحالية |
-| `POST` | `/api/auth/logout` | JWT | تسجيل الخروج وإلغاء صلاحية التوكن |
+### 1. المصادقة والحسابات (`/api/auth/*`):
+* `POST /api/auth/register`: تسجيل حساب جديد (البيانات: `full_name`, `phone`, `email`, `password`, `password_confirmation`).
+* `POST /api/auth/login`: تسجيل الدخول المزدوج (البيانات: `login`, `password`).
+* `POST /api/auth/verify-email-otp`: تأكيد كود البريد (البيانات: `email`, `otp`).
+* `POST /api/auth/resend-email-otp`: إعادة إرسال كود البريد (البيانات: `email`).
+* `GET /api/auth/profile`: جلب الملف الشخصي والأرصدة الحالية (يتطلب Bearer JWT).
+* `POST /api/auth/logout`: تسجيل الخروج وإلغاء صلاحية التوكن.
 
-### 2. المحفظة والعمليات المالية (Wallet APIs)
-| الطريقة | المسار (Endpoint) | التوثيق | الوصف |
-| :---: | :--- | :---: | :--- |
-| `GET` | `/api/wallet/balance` | JWT + Active | جلب أرصدة الحسابات بالعملات الأربع (YER, SAR, USD, EUR) |
-| `POST` | `/api/wallet/transfer` | JWT + Active | تنفيذ تحويل مالي فوري P2P برقم الهاتف |
-| `GET` | `/api/wallet/exchange-rates` | JWT + Active | جلب أسعار الصرف الحية وهوامش الرسوم |
-| `POST` | `/api/wallet/exchange/preview` | JWT + Active | استعراض وحساب قيمة المصارفة قبل التأكيد |
-| `POST` | `/api/wallet/exchange` | JWT + Active | تنفيذ عملية مصارفة وتبديل عملة فورية |
-| `GET` | `/api/wallet/transactions` | JWT + Active | كشف الحساب وسجل الحركات مع دعم الفلاتر والـ Pagination |
-| `POST` | `/api/wallet/remittance/preview` | JWT + Active | استعراض رسوم الحوالة الكاش قبل الإرسال |
-| `POST` | `/api/wallet/remittance/send` | JWT + Active | إصدار حوالة نقدية كاش لغير المشتركين وتوليد الكود السري |
-| `GET` | `/api/wallet/remittances` | JWT + Active | جلب قائمة الحوالات الصادرة من العميل |
-| `POST` | `/api/wallet/remittance/{id}/cancel` | JWT + Active | إلغاء حوالة معلقة واسترجاع المبلغ فورياً للمحفظة |
+### 2. المحفظة والعمليات المالية (`/api/wallet/*`):
+* `GET /api/wallet/balance`: جلب أرصدة الحسابات بالعملات الأربع وحالة الحساب.
+* `POST /api/wallet/transfer`: تحويل مالي P2P (البيانات: `receiver_phone`, `amount`, `currency`, `description`).
+* `GET /api/wallet/exchange-rates`: جلب أسعار الصرف الحية والرسوم.
+* `POST /api/wallet/exchange/preview`: معاينة نتيجة المصارفة والرسوم قبل التنفيذ.
+* `POST /api/wallet/exchange`: تنفيذ المصارفة (البيانات: `from_currency`, `to_currency`, `amount`).
+* `GET /api/wallet/transactions`: كشف الحساب مع الفلاتر والصفحات (`page`, `type`, `currency`).
+* `POST /api/wallet/remittance/preview`: معاينة رسوم الحوالة الكاش.
+* `POST /api/wallet/remittance/send`: إصدار حوالة نقدية لغير المشتركين.
+* `GET /api/wallet/remittances`: قائمة الحوالات الصادرة من العميل.
+* `POST /api/wallet/remittance/{id}/cancel`: إلغاء حوالة معلقة واسترجاع المبلغ.
 
-### 3. الإشعارات والـ Push Tokens
-| الطريقة | المسار (Endpoint) | التوثيق | الوصف |
-| :---: | :--- | :---: | :--- |
-| `GET` | `/api/notifications` | JWT | جلب الإشعارات الخاصة بالمستخدم وتنبيهات الـ OTP |
-| `GET` | `/api/notifications/unread-count`| JWT | جلب عدد الإشعارات غير المقروءة |
-| `POST` | `/api/notifications/register-token`| JWT | تسجيل وتحديث الـ Expo Push Token لإشعارات السحابة |
-| `POST` | `/api/notifications/{id}/read` | JWT | تحديد إشعار معين كمقروء |
-| `POST` | `/api/notifications/read-all` | JWT | تحديد جميع الإشعارات كمقروءة |
-
-### 4. واجهات الوكلاء والإدارة (Agent & Admin APIs)
-| الطريقة | المسار (Endpoint) | التوثيق | الوصف |
-| :---: | :--- | :---: | :--- |
-| `POST` | `/api/agent/login` | عام | تسجيل دخول الوكيل عبر الـ API |
-| `POST` | `/api/agent/deposit` | JWT (Agent) | إيداع نقدي فوري في محفظة العميل |
-| `POST` | `/api/agent/withdraw/request` | JWT (Agent) | طلب سحب نقدي وتوليد كود الـ OTP |
-| `POST` | `/api/agent/withdraw/verify` | JWT (Agent) | تأكيد السحب عبر إدخال كود OTP العميل |
-| `POST` | `/api/agent/remittance/search` | JWT (Agent) | البحث عن حوالة نقدية والتحقق من كودها السري |
-| `POST` | `/api/agent/remittance/payout` | JWT (Agent) | صرف الحوالة النقدية للمستلم وتقييد عمولة الوكيل |
-| `POST` | `/api/admin/login` | عام | تسجيل دخول المشرف |
-| `GET` | `/api/admin/pending-users` | JWT (Admin) | جلب قائمة المستخدمين المعلقين في انتظار الموافقة |
-| `POST` | `/api/admin/user/approve` | JWT (Admin) | الموافقة على حساب العميل وتفعيله |
-| `POST` | `/api/admin/user/reject` | JWT (Admin) | رفض طلب تسجيل العميل |
+### 3. الإشعارات والـ Push Tokens (`/api/notifications/*`):
+* `GET /api/notifications`: جلب قائمة الإشعارات الواردة.
+* `GET /api/notifications/unread-count`: عدد التنبيهات غير المقروءة.
+* `POST /api/notifications/register-token`: تسجيل توكن الإشعارات السحابية (`push_token`).
+* `POST /api/notifications/{id}/read`: تحديد إشعار كمقروء.
+* `POST /api/notifications/read-all`: تحديد كافة الإشعارات كمقروءة.
 
 ---
 
-## 📁 9. هيكلية ملفات المشروع الشاملة (Project Directory Structure)
+## 📁 10. الهيكلية التفصيلية للملفات والأكواد (Project Directory Anatomy)
 
 ```text
-wallet-app/ (Mobile Application)
-├── assets/                               # الشعار والأيقونات والنغمات المصرفية
+wallet-app/ (تطبيق الهاتف الذكي - React Native)
+├── assets/
 │   ├── logo.png                          # الشعار الرسمي للإنتاج
 │   ├── wallet-logo.svg                   # الشعار المتجهي ثلاثي الأبعاد
-│   └── sounds/                           # الملفات الصوتية (success.wav, notification.wav)
+│   └── sounds/                           # الأصوات المصرفية (success.wav, notification.wav)
 ├── src/
 │   ├── components/
-│   │   ├── common/                       # المكونات العامة المشتركة
-│   │   │   ├── AppLockOverlay.tsx        # 🛡️ قفل الأمان المصرفي بالبصمة عند الفتح والاستئناف
+│   │   ├── common/                       # المكونات المشتركة
+│   │   │   ├── AppLockOverlay.tsx        # 🛡️ قفل الأمان المصرفي بالبصمة
 │   │   │   ├── AnimatedWalletSvg.tsx     # الشعار السينمائي ثلاثي الأبعاد
-│   │   │   ├── LoadingOverlay.tsx        # شاشة المعالجة والانتظار المصرفية الزجاجية
-│   │   │   ├── TopNotificationBanner.tsx # شريط الإشعارات اللحظي العائم
+│   │   │   ├── LoadingOverlay.tsx        # شاشة المعالجة الزجاجية
+│   │   │   ├── TopNotificationBanner.tsx # شريط الإشعارات المنبثق
 │   │   │   ├── BottomNavBar.tsx          # شريط التنقل السفلي الفاخر
-│   │   │   ├── TopProfileBar.tsx         # شريط الملف الشخصي والتوثيق العلوي
-│   │   │   ├── SplashScreen.tsx          # شاشة البداية السينمائية
-│   │   │   └── AlertModal.tsx            # النوافذ التنبيهية والتحذيرية الموحدة
-│   │   ├── modals/                       # النوافذ المنبثقة للعمليات الحساسة
-│   │   │   ├── EmailOtpVerificationModal.tsx # ✉️ نافذة تأكيد البريد الإلكتروني بالـ OTP
-│   │   │   ├── OperationsModal.tsx       # 💳 العمليات المالية وتأكيد تفويض بصمة الإصبع
-│   │   │   ├── OtpWithdrawalModal.tsx    # ⏳ نافذة كود سحب الكاش (6 خانات LTR ضد الانعكاس)
-│   │   │   ├── ReceiptModal.tsx          # 🧾 السند الرقمي التفاعلي والمصرفي الرسمي
-│   │   │   └── ServerSettingsModal.tsx   # 🌐 التبديل السريع بين السيرفرات واختبار الاتصال
+│   │   │   ├── TopProfileBar.tsx         # شريط الملف الشخصي والتوثيق
+│   │   │   ├── SplashScreen.tsx          # شاشة البداية المتحركة
+│   │   │   └── AlertModal.tsx            # النوافذ التنبيهية الموحدة
+│   │   ├── modals/                       # النوافذ المنبثقة
+│   │   │   ├── EmailOtpVerificationModal.tsx # ✉️ تأكيد البريد الإلكتروني بالـ OTP
+│   │   │   ├── OperationsModal.tsx       # 💳 العمليات المالية وتفويض البصمة
+│   │   │   ├── OtpWithdrawalModal.tsx    # ⏳ نافذة كود سحب الكاش (6 خانات LTR)
+│   │   │   ├── ReceiptModal.tsx          # 🧾 السند الرقمي التفاعلي الرسمي
+│   │   │   └── ServerSettingsModal.tsx   # 🌐 التبديل السريع بين السيرفرات
 │   │   ├── home/                         # مكونات الشاشة الرئيسية
 │   │   │   ├── CurrencyCard.tsx          # بطاقة العملة والفيزا المصرفية
-│   │   │   ├── CurrencyCardsCarousel.tsx # كاروسيل التمرير الأفقي للبطاقات
-│   │   │   ├── CurrencySwitcher.tsx      # مبدل العملة النشطة
-│   │   │   └── QuickActionsBar.tsx       # أزرار العمليات السريعة
-│   │   ├── notifications/                # بطاقات وقوائم الإشعارات
-│   │   │   └── NotificationCard.tsx      # بطاقة الإشعار مع شارة كود OTP محمية
-│   │   └── transactions/                 # كشوفات وتفاصيل الحركات المالية
+│   │   │   ├── CurrencyCardsCarousel.tsx # كاروسيل البطاقات المصرفية
+│   │   │   ├── CurrencySwitcher.tsx      # مبدل العملة
+│   │   │   └── QuickActionsBar.tsx       # الإجراءات السريعة
+│   │   ├── notifications/
+│   │   │   └── NotificationCard.tsx      # بطاقة الإشعار مع شارة الـ OTP المحمية
+│   │   └── transactions/
 │   │       ├── TransactionRow.tsx        # سطر الحركة المالية
-│   │       └── TransactionDetailsModal.tsx # تفاصيل وسند الحركة الكامل
-│   ├── screens/                          # الشاشات الرئيسية للتطبيق
-│   │   ├── AuthScreen.tsx                # 🔑 تسجيل الدخول المزدوج، إنشاء الحساب، والتحقق
-│   │   ├── HomeScreen.tsx                # 🏠 الرئيسية وشريط الحساب المعلق والكاروسيل
-│   │   ├── ActivityScreen.tsx            # 📊 كشف الحساب وسجل العمليات مع الفلاتر والبحث
-│   │   ├── NotificationsScreen.tsx       # 🔔 مركز التنبيهات وإشعارات الـ OTP
-│   │   └── AccountScreen.tsx             # ⚙️ الملف الشخصي، الأمان، والتوثيق
-│   ├── services/                         # طبقة الخدمات وإدارة الاتصال
-│   │   ├── api.ts                        # عميل HTTP الذكي ومفتاح التبديل السحابي/المحلي
+│   │       └── TransactionDetailsModal.tsx # تفاصيل وسند الحركة
+│   ├── screens/                          # شاشات التطبيق
+│   │   ├── AuthScreen.tsx                # 🔑 تسجيل الدخول المزدوج وإنشاء الحساب
+│   │   ├── HomeScreen.tsx                # 🏠 الرئيسية وشريط الحساب المعلق
+│   │   ├── ActivityScreen.tsx            # 📊 كشف الحساب وسجل العمليات
+│   │   ├── NotificationsScreen.tsx       # 🔔 مركز التنبيهات
+│   │   └── AccountScreen.tsx             # ⚙️ الملف الشخصي والأمان
+│   ├── services/                         # خدمات الربط والشبكة
+│   │   ├── api.ts                        # عميل HTTP ومفتاح التبديل السحابي/المحلي
 │   │   ├── authService.ts                # خدمات التوثيق والجلسات
-│   │   ├── walletService.ts              # خدمات العمليات المالية والأرصدة والمصارفة
+│   │   ├── walletService.ts              # خدمات العمليات المالية والمصارفة
 │   │   ├── biometricService.ts           # 🖐️ خدمات مستشعر بصمة الإصبع
-│   │   ├── notificationService.ts        # 🔔 مزامنة التوكن السحابي وإشعارات النظام
+│   │   ├── notificationService.ts        # 🔔 مزامنة التوكن السحابي
 │   │   ├── soundService.ts               # 🎵 المحرك الصوتي للنظام
-│   │   └── storage.ts                    # التخزين المحلي الآمن للبيانات والتوكن
-│   ├── constants/                        # الثيم والهوية البصرية والألوان
-│   │   └── theme.ts
-│   ├── types/                            # تعريفات TypeScript الصارمة
-│   │   └── index.ts
+│   │   └── storage.ts                    # التخزين المحلي الآمن
+│   ├── constants/theme.ts                # الثيم والألوان والهوية البصرية
+│   ├── types/index.ts                    # تعريفات TypeScript الصارمة
 │   └── data.ts                           # النماذج والبيانات المرجعية
-├── app.json                              # إعدادات وتصاريح وحزم Expo
-├── eas.json                              # تكوين البناء السحابي لـ EAS Build
-├── App.tsx                               # نقطة انطلاق التطبيق وإدارة الحالة العامة
+├── app.json                              # إعدادات وتصاريح Expo
+├── eas.json                              # تكوين البناء السحابي EAS
+├── App.tsx                               # نقطة انطلاق التطبيق
 └── package.json                          # الاعتماديات والحزم
-
----------------------------------------------------------------------------------------
-
-ewallet-backend/ (Backend API & Blade Portals)
-├── app/
-│   ├── Http/
-│   │   ├── Controllers/
-│   │   │   ├── Api/                      # وحدات تحكم الـ REST API للموبايل
-│   │   │   │   ├── AuthController.php
-│   │   │   │   ├── WalletController.php
-│   │   │   │   ├── NotificationController.php
-│   │   │   │   ├── AgentApiController.php
-│   │   │   │   └── AdminApiController.php
-│   │   │   └── Web/                      # وحدات تحكم واجهات الويب (Blade Portals)
-│   │   │       ├── AgentWebController.php# بوابة الوكلاء المعتمدين
-│   │   │       └── AdminWebController.php# لوحة تحكم المشرف العام
-│   │   └── Middleware/
-│   │       ├── JwtAuth.php               # حماية مسارات الـ API بالـ Bearer JWT
-│   │       ├── RoleCheck.php             # فحص أدوار المشرفين والوكلاء
-│   │       └── CheckUserStatus.php       # حظر العمليات للحسابات المعلقة والمجمدة
-│   ├── Models/                           # نماذج Eloquent المعتمدة على الـ UUID
-│   │   ├── User.php, Agent.php, Admin.php
-│   │   ├── Transaction.php, Remittance.php
-│   │   ├── Notification.php, ExchangeRate.php, SystemSetting.php
-│   └── Services/                         # الخدمات المشتركة
-│       ├── OtpService.php                # إدارة وتوليد الـ OTP المؤقت
-│       ├── FeeService.php                # احتساب الرسوم وعمولات الوكلاء
-│       ├── PushNotificationService.php   # إرسال الإشعارات السحابية
-│       ├── EmailNotificationService.php  # إرسال رسائل التوثيق بالبريد
-│       └── JwtService.php                # تشفير وفك تشفير الـ JWT
-├── database/
-│   └── migrations/                       # ترحيلات جداول قاعدة البيانات بالـ UUID
-├── resources/views/
-│   ├── agent/                            # صفحات بوابة الوكلاء (Blade + Tailwind)
-│   ├── admin/                            # صفحات لوحة تحكم المشرف (Blade + Tailwind)
-│   └── layouts/                          # القوالب الأساسية للواجهات
-└── routes/
-    ├── api.php                           # مسارات الـ REST API لتطبيق الموبايل
-    └── web.php                           # مسارات بوابات الويب للإدارة والوكلاء
 ```
 
 ---
 
-## 🚀 10. دليل التثبيت والتشغيل المحلي والنشر (Installation & Deployment Guide)
+## 💻 11. دليل الإعداد والتشغيل المحلي والنشر السحابي (Full-Stack Setup & Deployment Guide)
 
-### 1. تشغيل تطبيق الهاتف الذكي (Mobile App Setup):
-
-#### أ. تثبيت الحزم
+### أولاً: تشغيل تطبيق الموبايل (Mobile App):
 ```bash
 cd wallet-app
 npm install
+npm run check      # التحقق من سلامة الأكواد بالـ TypeScript
+npx expo start     # تشغيل سيرفر التطوير ومسح الـ QR عبر Expo Go
 ```
-
-#### ب. فحص سلامة الأكواد والتايب سكريبت (Type-Check)
-```bash
-npm run check
-```
-
-#### ج. تشغيل التطبيق في بيئة التطوير المحلية (Expo Dev Server)
-```bash
-npx expo start
-```
-* امسح رمز الاستجابة السريعة (**QR Code**) عبر تطبيق **Expo Go** على هاتفك (أندرويد أو آيفون) لتجربة التطبيق مباشرة.
-
-#### د. بناء ملف تطبيق الأندرويد المستقل سحابياً (Build Standalone Android APK):
+* لبناء ملف APK أندرويد مستقل سحابياً:
 ```bash
 npx eas-cli build -p android --profile preview
 ```
 
----
-
-### 2. تشغيل السيرفر والباك إند (Laravel Backend Setup):
-
-#### أ. تثبيت اعتماديات الـ PHP
+### ثانياً: تشغيل السيرفر الخلفي (Laravel Backend):
 ```bash
 cd ewallet-backend
 composer install
-```
-
-#### ب. إعداد ملف البيئة (.env)
-```bash
 cp .env.example .env
 php artisan key:generate
-```
-قم بتهيئة مفاتيح الاتصال بقاعدة البيانات (PostgreSQL أو SQLite) ومفاتيح Redis في ملف `.env`.
-
-#### ج. ترحيل جداول قاعدة البيانات والبيانات الأولية (Migrations & Seeders)
-```bash
 php artisan migrate:fresh --seed
-```
-
-#### د. تشغيل السيرفر المحلي
-```bash
 php artisan serve --host 0.0.0.0 --port 8000
 ```
-* رابط لوحة المشرف: `http://localhost:8000/admin/login`
-* رابط بوابة الوكيل: `http://localhost:8000/agent/login`
-* مسار تهيئة قاعدة البيانات السحابية بلمسة واحدة: `https://ewallet-core-platform.vercel.app/setup-cloud-db`
+* **رابط التهيئة السحابية التلقائية:** `https://ewallet-core-platform.vercel.app/setup-cloud-db`
+
+---
+
+## 🔑 12. بيانات الحسابات التجريبية للاختبار (Test & Demo Credentials)
+
+| نوع الحساب | الرابط / المنصة | بيانات الدخول الافتراضية | الدور والصلاحية |
+| :--- | :--- | :--- | :--- |
+| **المشرف العام (Admin)** | `/admin/login` | **اسم المستخدم:** `admin`<br/>**كلمة المرور:** `password123` | إدارة كاملة، اعتماد المستخدمين، التسويات المالية |
+| **الوكيل المعتمد (Agent)** | `/agent/login` | **رقم الهاتف:** `777000111`<br/>**كلمة المرور:** `password123` | إيداع نقدي، سحب عبر OTP، صرف حوالات |
+| **العميل النشط (User)** | تطبيق الموبايل | **رقم الهاتف:** `777111222`<br/>**كلمة المرور:** `password123` | تحويل فوري، إصدار حوالات، مصارفة العملات |
+| **العميل المعلق (Pending)** | تطبيق الموبايل | **رقم الهاتف:** `777333444`<br/>**كلمة المرور:** `password123` | استكشاف الواجهة المقيدة في انتظار اعتماد المشرف |
+
+---
+
+## ❓ 13. دليل حل المشاكل والأسئلة الشائعة (Troubleshooting & FAQs)
+
+* **س: كيف أغير عنوان السيرفر من داخل التطبيق في حال عدم توفر اتصال بالإنترنت؟**
+  * **ج:** في شاشة تسجيل الدخول بالتطبيق، اضغط على زر "إعدادات الخادم" في الأعلى، واختر "السيرفر المحلي (LAN IP)"، ثم اضغط "فحص الاتصال" و"حفظ".
+* **س: ماذا يحدث إذا انتهت صلاحية كود الـ OTP (5 دقائق) أثناء السحب النقدي؟**
+  * **ج:** يتلف الرمز تلقائياً من الـ Cache، وتظهر رسالة تنبيه للوكيل بانتهاء الصلاحية ويطلب من العميل إعادة طلب السحب لضمان الحماية.
+* **س: لماذا لا تظهر الأزرار المالية للعميل الجديد؟**
+  * **ج:** لأن أي حساب جديد يكون افتراضياً بحالة `pending`. يجب على المشرف الدخول إلى لوحة التحكم (`/admin/users`) والضغط على "موافقة واعتماد" لتفعيل الحساب فورياً.
 
 ---
 
